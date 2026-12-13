@@ -50,6 +50,28 @@ function App() {
           >
             {active < 0 ? '进入漫游' : '返回全屋'}
           </button>
+          <button
+            id="replay"
+            title="重播入场动画"
+            aria-label="重播入场动画"
+            disabled={!tour}
+            onClick={() => tour.replay()}
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{ display: 'block' }}
+            >
+              <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+            </svg>
+          </button>
           <button id="measure" aria-pressed="false">
             标注
           </button>

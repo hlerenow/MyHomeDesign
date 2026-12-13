@@ -76,7 +76,21 @@ export function startTour(onViewChange) {
       (element('title').textContent = t),
       (element('sub').textContent = e))
   }
+  let introStart = null
+  let intro = 0
+  function stopIntro() {
+    if (!intro) return
+    intro = 0
+    renderer.domElement.style.opacity = '1'
+    dirty = true
+  }
+  function replay() {
+    overview()
+    introStart = null
+    intro = 1
+  }
   function setMode(i) {
+    stopIntro()
     if (nicheCut) setNicheCut(false)
     detailMode = false
     element('basin').textContent = '洗漱台'
@@ -1156,14 +1170,17 @@ export function startTour(onViewChange) {
   function renderScene() {
     if (!(!ready || mode === 'photo')) {
       if (mode === 'top') {
-        let i = (24.5 * Math.max(1, 1.24 / camera.aspect)) / zoom
-        ;(camera.position.set(
-          i * Math.sin(azimuth) * Math.cos(elevation),
-          1.18 + i * Math.sin(elevation),
-          i * Math.cos(azimuth) * Math.cos(elevation),
-        ),
-          (camera.position.z += 0.44))
-        camera.lookAt(0, 1.18, 0.44)
+        // Approach the model along an arc, leaving user camera settings intact.
+        const distance = (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38)) / zoom
+        const angle = azimuth - intro * 0.58
+        const tilt = elevation - intro * 0.48
+        const center = 1.18 + intro * 2
+        camera.position.set(
+          distance * Math.sin(angle) * Math.cos(tilt),
+          center + distance * Math.sin(tilt),
+          0.44 + distance * Math.cos(angle) * Math.cos(tilt),
+        )
+        camera.lookAt(0, center, 0.44)
         if (detailMode === 2) {
           let d = (3.55 * Math.max(1, 1.02 / camera.aspect)) / zoom
           camera.position.set(
@@ -1226,6 +1243,13 @@ export function startTour(onViewChange) {
   var lastFrame = 0
   function tick(i) {
     requestAnimationFrame(tick)
+    if (intro) {
+      if (i > 0) introStart ??= i
+      const progress = clamp((i - introStart) / 1700, 0, 1)
+      intro = (1 - progress) ** 3
+      renderer.domElement.style.opacity = String(Math.min(1, 0.08 + progress * 3))
+      dirty = true
+    }
     let t = Math.min(0.056, (i - lastFrame) / 1e3)
     if (
       ((lastFrame = i),
@@ -1792,13 +1816,17 @@ export function startTour(onViewChange) {
       buildMap(),
       show('status', !1),
       (ready = !0),
-      overview(),
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? overview() : replay(),
       tick(0),
       (window.measureProject = (x, y, z) => {
         const q = eye.clone().set(x, y, z).project(camera)
         return [q.x, q.y, q.z]
       }))
+    for (const event of ['pointerdown', 'wheel', 'keydown']) {
+      window.addEventListener(event, stopIntro, { capture: true, passive: true })
+    }
     window.tourState = () => ({
+      intro,
       mode: mode,
       cur: currentView,
       bathOpen,
@@ -1813,5 +1841,5 @@ export function startTour(onViewChange) {
       valid: viewpoints.map((u) => canStand(u[1], u[2])),
     })
   }
-  return loadScene().then(() => ({ overview, enterRoom, walk: () => enterRoom(currentView) }))
+  return loadScene().then(() => ({ overview, replay, enterRoom, walk: () => enterRoom(currentView) }))
 }
