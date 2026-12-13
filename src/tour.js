@@ -1,3 +1,4 @@
+import { lightScene } from './lighting'
 import { viewpoints } from './views'
 import {
   WebGLRenderer,
@@ -41,7 +42,12 @@ const assets = Object.fromEntries(
     trees: 'trees.png',
   }).map(([k, v]) => [k, import.meta.env.BASE_URL + v]),
 )
-export function startTour(onViewChange) {
+export function startTour(onViewChange, night = false) {
+  function setNight(value) {
+    night = value
+    lightScene({ sun, sky, lamps, scene, layers, night, top: mode === 'top', projecting })
+    dirty = true
+  }
   var element = (i) => document.getElementById(i),
     stage = element('stage'),
     scene,
@@ -125,11 +131,7 @@ export function startTour(onViewChange) {
       (layers.bedmovie.visible = projecting && currentView === 3),
       (layers.bg.visible = i),
       (layers.scape.visible = !i),
-      layers.scape.children[0].material.color.set(projecting ? 2499891 : 16775924),
-      (sun.intensity = i ? 2.46 : projecting ? 0.166 : 1.143),
-      (sky.intensity = i ? 1.23 : projecting ? 0.52 : 1.498),
-      lamps.forEach((t) => (t.intensity = t.userData.base * (projecting ? 0.183 : i ? 0.822 : 1))),
-      (scene.background = i ? null : new Color(projecting ? 3683641 : 15725294)),
+      setNight(night),
       (renderer.shadowMap.needsUpdate = !0),
       (element('project').textContent = projecting
         ? '收起幕布'
@@ -1827,6 +1829,7 @@ export function startTour(onViewChange) {
     }
     window.tourState = () => ({
       intro,
+      night,
       mode: mode,
       cur: currentView,
       bathOpen,
@@ -1841,5 +1844,11 @@ export function startTour(onViewChange) {
       valid: viewpoints.map((u) => canStand(u[1], u[2])),
     })
   }
-  return loadScene().then(() => ({ overview, replay, enterRoom, walk: () => enterRoom(currentView) }))
+  return loadScene().then(() => ({
+    overview,
+    replay,
+    setNight,
+    enterRoom,
+    walk: () => enterRoom(currentView),
+  }))
 }

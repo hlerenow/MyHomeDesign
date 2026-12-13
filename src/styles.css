@@ -884,3 +884,46 @@ button:disabled {
     padding: 8px 6px;
   }
 }
+#lightSwitch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-time='night'] main {
+  background: radial-gradient(ellipse at 50% 48%, #34445b, #101824 88%);
+}
+[data-time='night'] header,
+[data-time='night'] .top #label,
+[data-time='night'] #act,
+[data-time='night'] #views {
+  background: #1c2635f5;
+  color: #f7ecdc;
+  border-color: #ffffff20;
+}
+[data-time='night'] .brand small,
+[data-time='night'] .top #hint {
+  color: #e5d7c1;
+}
+[data-time='night'] header button.active,
+[data-time='night'] #views button.active,
+[data-time='night'] header .accent {
+  background: #f3d6ab;
+  color: #332414;
+}
+@media (max-width: 420px) {
+  .set button {
+    padding: 8px 4px;
+  }
+  #lightSwitch svg {
+    display: none;
+  }
+  .set {
+    gap: 0;
+  }
+}
+@media (max-width: 345px) {
+  .set button {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}

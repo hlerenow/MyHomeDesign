@@ -1,3 +1,4 @@
+import { readNight } from './lighting'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef } from 'react'
 import { Stage } from './Stage'
@@ -11,8 +12,18 @@ import './styles.css'
 if (import.meta.hot)
   import.meta.hot.accept(['./tour', './measures', './scroll'], () => location.reload())
 function App() {
-  const [active, setActive] = useState(-1)
   const [tour, setTour] = useState(null)
+  const [night, setNight] = useState(readNight)
+  useEffect(() => {
+    document.documentElement.dataset.time = night ? 'night' : 'day'
+    tour?.setNight(night)
+    try {
+      localStorage.setItem('qiguang-night', String(night))
+    } catch {
+      /* Session only. */
+    }
+  }, [night, tour])
+  const [active, setActive] = useState(-1)
   const [error, setError] = useState(false)
   const started = useRef(false)
   useEffect(() => {
@@ -20,7 +31,7 @@ function App() {
     started.current = true
     setupScroll()
     setupMeasures()
-    startTour(setActive)
+    startTour(setActive, readNight())
       .then(setTour)
       .catch((err) => {
         console.error(err)
@@ -71,6 +82,36 @@ function App() {
             >
               <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
             </svg>
+          </button>
+          <button
+            id="lightSwitch"
+            disabled={!tour}
+            aria-label="夜景"
+            aria-pressed={night}
+            title={night ? '切换到白天' : '切换到黑夜'}
+            onClick={() => setNight(!night)}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {night ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                </>
+              ) : (
+                <path d="M21 14A9.5 9.5 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z" />
+              )}
+            </svg>
+            {night ? '白天' : '夜景'}
           </button>
           <button id="measure" aria-pressed="false">
             标注
