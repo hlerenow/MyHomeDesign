@@ -75,6 +75,7 @@ export function startTour(onViewChange, night = false) {
   var clamp = MathUtils.clamp,
     show = (i, t) => (element(i).hidden = !t),
     resetInput = () => {
+      clearTurn()
       ;((keys = {}), (stick = [0, 0]), (element('knob').style.transform = 'none'), (pointers = {}))
     }
   function to(i, t, e) {
@@ -82,17 +83,42 @@ export function startTour(onViewChange, night = false) {
       (element('title').textContent = t),
       (element('sub').textContent = e))
   }
-  let introStart = null
+  const turnLimit = MathUtils.degToRad(90)
+  let turnX = 0,
+    turnY = 0
+  function clearTurn() {
+    turnX = turnY = 0
+  }
+  function applyTurn(dt) {
+    const length = Math.hypot(turnX, turnY)
+    if (!length) return
+    // One angular budget per frame, shared by both axes and all pointer events.
+    const scale = Math.min(1, (turnLimit * dt) / length)
+    if (mode === 'top') {
+      azimuth += turnX * scale
+      elevation = clamp(elevation + turnY * scale, 0.21, 1.558)
+    } else {
+      yaw += turnX * scale
+      pitch = clamp(pitch + turnY * scale, -1.34, 1.28)
+    }
+    // Discard excess motion so a flick never queues more rotation.
+    clearTurn()
+    dirty = true
+  }
+  let introElapsed = 0
   let intro = 0
   function stopIntro() {
     if (!intro) return
+    azimuth -= intro * 0.58
+    elevation -= intro * 0.48
+    zoom /= 1 + intro * 0.38
     intro = 0
     renderer.domElement.style.opacity = '1'
     dirty = true
   }
   function replay() {
     overview()
-    introStart = null
+    introElapsed = 0
     intro = 1
   }
   function setMode(i) {
@@ -1176,7 +1202,7 @@ export function startTour(onViewChange, night = false) {
         const distance = (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38)) / zoom
         const angle = azimuth - intro * 0.58
         const tilt = elevation - intro * 0.48
-        const center = 1.18 + intro * 2
+        const center = 1.18
         camera.position.set(
           distance * Math.sin(angle) * Math.cos(tilt),
           center + distance * Math.sin(tilt),
@@ -1245,10 +1271,12 @@ export function startTour(onViewChange, night = false) {
   var lastFrame = 0
   function tick(i) {
     requestAnimationFrame(tick)
+    const turnDt = clamp((i - lastFrame) / 1000, 0, 1 / 30)
+    applyTurn(turnDt)
     if (intro) {
-      if (i > 0) introStart ??= i
-      const progress = clamp((i - introStart) / 1700, 0, 1)
-      intro = (1 - progress) ** 3
+      introElapsed += turnDt
+      const progress = Math.min(1, introElapsed / 1.7)
+      intro = 1 - progress * progress * (3 - 2 * progress)
       renderer.domElement.style.opacity = String(Math.min(1, 0.08 + progress * 3))
       dirty = true
     }
@@ -1370,18 +1398,29 @@ export function startTour(onViewChange, night = false) {
       (i.onpointermove = (e) => {
         let n = pointers[e.pointerId]
         if (!n) return
-        let s = e.clientX - n[0],
-          r = e.clientY - n[1]
-        if (((pointers[e.pointerId] = [e.clientX, e.clientY]), mode === 'top')) {
-          let a = Object.values(pointers)
-          if (a.length === 2) {
-            let o = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1])
-            ;(pinch && (zoom = clamp((zoom * o) / pinch, 0.68, 2.03)), (pinch = o))
-          } else ((azimuth -= s * 0.006), (elevation = clamp(elevation + r * 0.005, 0.21, 1.558)))
-        } else ((yaw -= s * 0.004), (pitch = clamp(pitch - r * 0.004, -1.34, 1.28)))
-        dirty = !0
+        const dx = e.clientX - n[0]
+        const dy = e.clientY - n[1]
+        pointers[e.pointerId] = [e.clientX, e.clientY]
+        const a = Object.values(pointers)
+        if (mode === 'top' && a.length === 2) {
+          clearTurn()
+          const distance = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1])
+          if (pinch) zoom = clamp((zoom * distance) / pinch, 0.68, 2.03)
+          pinch = distance
+          dirty = true
+          return
+        }
+        turnX -= dx * (mode === 'top' ? 0.006 : 0.004)
+        turnY += dy * (mode === 'top' ? 0.005 : -0.004)
       }),
-      (i.onpointerup = i.onpointercancel = (e) => delete pointers[e.pointerId]),
+      (i.onpointerup =
+        i.onpointercancel =
+        i.onlostpointercapture =
+          (e) => {
+            delete pointers[e.pointerId]
+            pinch = 0
+            clearTurn()
+          }),
       (i.onwheel = (e) => {
         ;(e.preventDefault(),
           mode === 'top'
@@ -1838,6 +1877,8 @@ export function startTour(onViewChange, night = false) {
       bed: layers.bedmovie.visible,
       main: layers.movie.visible,
       pos: eye.toArray(),
+      azimuth,
+      elevation,
       yaw: yaw,
       pitch: pitch,
       tri: renderer.info.render.triangles,
