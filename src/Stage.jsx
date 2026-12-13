@@ -1,4 +1,4 @@
-export function Stage() {
+export function Stage({ children }) {
   return (
     <>
       <main id="stage">
@@ -120,7 +120,7 @@ export function Stage() {
           </div>
           <button id="plugCSV">导出全屋清单 ↓</button>
         </aside>
-        <footer id="views"></footer>
+        <footer id="views">{children}</footer>
       </main>
       <dialog id="climate" aria-labelledby="climateTitle">
         <div className="acLine">
@@ -144,18 +144,16 @@ export function Stage() {
         </p>
         <p>
           <b>漫游</b>
-           按住鼠标或手指拖动环视。WASD、方向键或左下摇杆移动，鼠标或手指拖动环视。途中遇到家具可绕行，点小地图上的圆点可以切换房间。
+          WASD、方向键或左下摇杆移动，鼠标或手指拖动环视。途中遇到家具可绕行，点小地图上的圆点可以切换房间。
         </p>
         <p>
-          <b>标注</b> 打开后查看家具、设备和门的长宽高。右侧清单可按空间筛选或搜索。
+          <b>标注</b> 在全屋和室内均可叠加查看家具、设备和门的长宽高。右侧清单可按空间筛选或搜索。
         </p>
         <p>
           <b>影音</b> 在主卧、梳妆台或衣柜视角点击「主卧投影」。其他房间点击「客厅投影」。按空格切换，R
           复位。
         </p>
-        <p style={{ fontSize: '11px', color: '#837660' }}>
-          离线版 · Three.js / 贴图与环境 Poly Haven · CC0
-        </p>
+        <p style={{ fontSize: '11px', color: '#837660' }}>Three.js / 贴图与环境 Poly Haven · CC0</p>
         <button className="accent" id="got">
           知道了
         </button>

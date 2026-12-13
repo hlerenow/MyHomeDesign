@@ -848,3 +848,39 @@ body.room.plugMode #act:has(#otherNiche:not([hidden])) {
 body.room.plugMode #act button:not(#otherNiche) {
   display: none;
 }
+[role='alert'] {
+  position: fixed;
+  inset: 42% auto auto 50%;
+  transform: translateX(-50%);
+  padding: 24px;
+  background: #fffaf4;
+  z-index: 20;
+  border-radius: 16px;
+}
+button:focus-visible {
+  outline: 2px solid #bd8142;
+  outline-offset: -3px;
+}
+button:disabled {
+  cursor: wait;
+}
+.set .accent:hover {
+  background: #685842;
+}
+@media (max-width: 620px) {
+  .brand {
+    display: none;
+  }
+  header {
+    padding: 0 5px;
+    justify-content: center;
+  }
+  .set {
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  .set button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+}

@@ -1,3 +1,4 @@
+import { viewpoints } from './views'
 import {
   WebGLRenderer,
   Vector3,
@@ -40,38 +41,9 @@ const assets = Object.fromEntries(
     trees: 'trees.png',
   }).map(([k, v]) => [k, import.meta.env.BASE_URL + v]),
 )
-export function startTour() {
+export function startTour(onViewChange) {
   var element = (i) => document.getElementById(i),
     stage = element('stage'),
-    viewpoints = [
-      ['客厅', -0.039, 2.35, 1.34, 4.3, 2.51, 1.59, '无茶几　\xB7　2.8 \xD7 2.2 m 羊毛毯'],
-      ['电视墙', 1.93, 1.81, 1.51, 1.93, 4.18, 1.42, '85 英寸电视 · 轻按两侧柜门开合'],
-      ['餐厅', -0.08, 1.16, 1.51, -1.77, 3.49, 1.04, '四人餐桌 · 独立餐边柜'],
-      ['主卧', 1.989, -0.015, 1.31, 3.46, -1.61, 1.074, '12.7 ㎡ · 1.8 m 双人床 · 床面 46 cm'],
-      ['床侧地毯', 4.08, -0.012, 1.61, 4.407, -1.19, 0.035, '窗边羊毛毯　\xB7　约 73 \xD7 210 cm'],
-      ['梳妆台', 4.517, -1.619, 1.238, 4.625, 0.4, 1.16, '窗边梳妆台　\xB7　990 mm'],
-      ['衣柜', 2.193, -2.08, 1.411, 2.826, 0.273, 1.09, '通顶平移门　\xB7　3344 mm'],
-      ['次卧', -0.922, -2.04, 1.445, -2.77, -2.904, 0.868, '9.1 ㎡ · 1.5 m 双人床 · 床面 46 cm'],
-      ['和室', 0.142, -1.446, 1.518, 1.218, -3.018, 0.94, '8.9 ㎡ · 地台 40 cm · 含垫 50 cm'],
-      ['厨房', -2.838, 1.205, 1.34, -4.534, 1.125, 0.826, '靠墙嵌入式烤箱 · 灶下储物柜'],
-      ['卫浴', -1.96, -0.517, 1.4, -2.585, 0.251, 0.879, '卫生间　3.0 ㎡'],
-      ['阳台 A', -3.663, -1.2, 1.1, -4.912, -1.15, 1.103, '洗衣区 · 滑雪单板与可调晾鞋架'],
-      ['玄关', -3.6, 2.985, 1.35, -3.62, 4.2, 1.28, '纯白鞋柜 · 通长镜背格'],
-      ['镜柜', -0.929, -0.839, 1.326, -1.14, 0.61, 1.277, '单门镜柜 · 88 × 14 × 78 cm'],
-      ['工作台', 0.18, -2.43, 1.43, 1.525, -1.79, 1.315, '双电脑 · 两层置物架'],
-      ['冰箱', 0.18, 1.925, 1.38, -0.456, 4.11, 1.28, '餐边柜与电视墙之间 · 上置吊柜'],
-      ['侧格', 4.78, 4.115, 1.532, 3.511, 4.231, 1.532, '窗侧 7 格 · Ø46 mm 穿线孔'],
-      ['花架', -4.404, -1.06, 1.56, -4.404, -2.61, 1.22, '阳台外沿 · 花草架'],
-      ['酒柜', -1.648, 2.86, 1.55, -1.648, 4.15, 1.68, '玻璃酒柜 · 左下格隐藏总电闸'],
-      ['操作台', -4.08, 1.12, 1.5, -4.055, 2.36, 1.015, '进门洗菜台 · 双开门水槽柜'],
-      ['花洒', -2.63, 0.515, 1.39, -2.92, -0.92, 1.135, '双花洒 · 顶喷与手持'],
-      ['窗边', 2.68, 2.52, 1.19, 4.24, 2.72, 0.24, '折叠方桌 · 双人坐垫'],
-      ['浴室收纳', -2.65, -0.58, 1.55, -2.806, 0.64, 1.56, '双层置物架 · 四联挂钩'],
-      ['次卧投影架', -1.762, -4.13, 2.174, -3.15, -3.16, 1.926, '双网口 · Wi-Fi 路由器 · 有线回程预留'],
-      ['浴帘', -3.167, -0.778, 1.17, -2.426, 0.263, 1.086, '淋浴区 · 可拉合防水帘'],
-      ['主卧投影架', 2.17, -1.32, 2.57, 3.35, -2.356, 2.433, '双网口 · Wi-Fi 路由器 · 有线回程预留'],
-      ['客厅投影架', 2.58, 2.635, 2.56, 1.93, 1.04, 2.355, '双网口 · Wi-Fi 路由器 · 有线回程预留'],
-    ],
     scene,
     renderer,
     camera,
@@ -98,20 +70,6 @@ export function startTour() {
     show = (i, t) => (element(i).hidden = !t),
     resetInput = () => {
       ;((keys = {}), (stick = [0, 0]), (element('knob').style.transform = 'none'), (pointers = {}))
-    },
-    renderViews = (i, t, e) => {
-      ;((element('views').innerHTML = ''),
-        i.forEach((s, r) => {
-          let a = document.createElement('button')
-          ;((a.textContent = s),
-            (a.className = r === t ? 'active' : ''),
-            (a.onclick = () => e(r)),
-            element('views').append(a))
-        }))
-      let n = element('views').querySelector('.active')
-      n &&
-        (element('views').scrollLeft =
-          n.offsetLeft - element('views').offsetWidth * 0.5 + n.offsetWidth * 0.5)
     }
   function to(i, t, e) {
     ;((element('kicker').textContent = i),
@@ -126,9 +84,6 @@ export function startTour() {
     ;(resetInput(),
       (mode = i),
       (document.body.className = i + (powerMode ? ' plugMode' : '')),
-      ['overview', 'walk'].forEach((t, e) =>
-        element(t).classList.toggle('active', e === ['top', 'room'].indexOf(i)),
-      ),
       show('act', i !== 'photo'),
       show('hint', i !== 'photo'),
       show('stick', i === 'room'),
@@ -211,11 +166,7 @@ export function startTour() {
       (elevation = 1.345),
       (zoom = 1),
       (projecting = !1),
-      renderViews(
-        viewpoints.map((i) => i[0]),
-        -1,
-        enterRoom,
-      ),
+      onViewChange(-1),
       to('01    /    AXONOMETRIC', '全屋鸟瞰', '三室两厅　\xB7　珍珠白与浅橡木'),
       (element('hint').textContent = '拖动旋转　\xB7　滚轮或双指缩放　\xB7　选择房间进入'),
       syncScene())
@@ -237,11 +188,7 @@ export function startTour() {
       (yaw = Math.atan2(a - n, s - o)),
       (pitch = Math.atan2(c - r, Math.hypot(a - n, o - s))),
       to(String(i + 1).padStart(2, '0') + '    /    TOUR', e, l),
-      renderViews(
-        viewpoints.map((h) => h[0]),
-        i,
-        enterRoom,
-      ),
+      onViewChange(i),
       (element('hint').textContent =
         t && (i === 3 || i === 7)
           ? '拖动环视　\xB7　移动退出床上观影　\xB7　空格收起幕布'
@@ -1331,11 +1278,7 @@ export function startTour() {
               viewpoints[currentView][0],
               viewpoints[currentView][7],
             ),
-            renderViews(
-              viewpoints.map((l) => l[0]),
-              currentView,
-              enterRoom,
-            ))
+            onViewChange(currentView))
         }
       }
       dirty && renderScene()
@@ -1436,8 +1379,7 @@ export function startTour() {
       }),
       (t.onpointerup = t.onpointercancel = resetInput))
   }
-  element('overview').onclick = overview
-  element('walk').onclick = () => enterRoom(currentView)
+
   element('project').onclick = () => {
     if (guestRoom()) {
       if (!projecting) enterRoom(7, true)
@@ -1459,6 +1401,8 @@ export function startTour() {
   window.onblur = resetInput
   window.onresize = resize
   window.onkeydown = (i) => {
+    if (i.target.matches('input,select,textarea') || (i.code === 'Space' && i.target.matches('button')))
+      return
     if (!acPanel.open && !element('guide').open) {
       i.code === 'Space'
         ? (i.preventDefault(), i.repeat || element('project').click())
@@ -1869,5 +1813,5 @@ export function startTour() {
       valid: viewpoints.map((u) => canStand(u[1], u[2])),
     })
   }
-  return loadScene()
+  return loadScene().then(() => ({ overview, enterRoom, walk: () => enterRoom(currentView) }))
 }

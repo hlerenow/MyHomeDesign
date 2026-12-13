@@ -1,41 +1,87 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Stage } from './Stage'
 import { startTour } from './tour'
+import { viewpoints } from './views'
 import { setupMeasures } from './measures'
 import { setupScroll } from './scroll'
 import './styles.css'
+
+// One viewport for the lifetime of the page. Replacing the scene module needs a fresh WebGL context.
+if (import.meta.hot)
+  import.meta.hot.accept(['./tour', './measures', './scroll'], () => location.reload())
 function App() {
+  const [active, setActive] = useState(-1)
+  const [tour, setTour] = useState(null)
+  const [error, setError] = useState(false)
+  const started = useRef(false)
   useEffect(() => {
+    if (started.current) return
+    started.current = true
     setupScroll()
-    startTour()
     setupMeasures()
+    startTour(setActive)
+      .then(setTour)
+      .catch((err) => {
+        console.error(err)
+        setError(true)
+      })
   }, [])
+  useEffect(() => {
+    const tab = document.querySelector('#views .active')
+    if (tab)
+      tab.parentElement.scrollLeft =
+        tab.offsetLeft - (tab.parentElement.clientWidth - tab.clientWidth) / 2
+  }, [active])
   return (
     <>
       <header>
         <div className="brand">
-          <span className="mark"></span>
+          <span className="mark" />
           <b>栖光</b>
-          <small>云玺四期 / 校准版 · 窗边留空 · 整墙鞋柜</small>
+          <small>云玺四期 · 77.4 ㎡</small>
         </div>
-        <nav className="tabs">
-          <button id="overview">全屋</button>
-          <button id="walk">漫游</button>
+        <nav aria-label="场景工具" className="set">
+          <button
+            className="accent"
+            id="changeView"
+            disabled={!tour}
+            onClick={() => (active < 0 ? tour.walk() : tour.overview())}
+          >
+            {active < 0 ? '进入漫游' : '返回全屋'}
+          </button>
           <button id="measure" aria-pressed="false">
             标注
           </button>
-        </nav>
-        <div className="set">
           <button id="powerBtn" aria-pressed="false">
             插座
           </button>
           <button id="climateBtn">空调</button>
           <button id="full">全屏</button>
-          <button id="help">操作指南</button>
-        </div>
+          <button id="help" aria-label="操作指南">
+            指南
+          </button>
+        </nav>
       </header>
-      <Stage />
+      <Stage>
+        {viewpoints.map(([name], i) => (
+          <button
+            key={name}
+            disabled={!tour}
+            className={active === i ? 'active' : ''}
+            aria-pressed={active === i}
+            onClick={() => tour.enterRoom(i)}
+          >
+            {name}
+          </button>
+        ))}
+      </Stage>
+      {error && (
+        <div role="alert">
+          模型加载失败，请检查网络和 WebGL 2 支持。
+          <button onClick={() => location.reload()}>重新加载</button>
+        </div>
+      )}
     </>
   )
 }
