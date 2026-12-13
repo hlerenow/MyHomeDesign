@@ -20,7 +20,7 @@ button {
   background: none;
   padding: 10px 16px;
   border-radius: 30px;
-  transition: 0.2s;
+  transition: transform 0.2s;
   white-space: nowrap;
 }
 button:hover {
@@ -34,7 +34,6 @@ button.active:hover {
 }
 header,
 footer,
-.tabs,
 #views,
 #act,
 .brand,
@@ -86,17 +85,6 @@ header {
   box-shadow:
     0 -4px 0 -1px #b97343,
     0 -5px #fff3df;
-}
-.tabs {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #eeeae3;
-  border-radius: 26px;
-  padding: 4px;
-}
-.tabs button {
-  padding: 8px 21px;
 }
 .set {
   gap: 4px;
@@ -315,10 +303,6 @@ h2 {
   .brand small,
   #full {
     display: none;
-  }
-  .tabs button {
-    padding: 7px 13px;
-    font-size: 13px;
   }
   .set button {
     font-size: 12px;
@@ -591,9 +575,6 @@ body.room #measurePanel {
   .set {
     gap: 0;
   }
-  .tabs button {
-    padding: 7px 8px;
-  }
   .set button {
     padding: 6px 4px;
   }
@@ -764,9 +745,6 @@ body.plugMode #hint {
     font-size: 11px;
     padding: 6px 4px;
   }
-  .tabs button {
-    padding: 6px;
-  }
   .brand b {
     font-size: 14px;
   }
@@ -777,10 +755,6 @@ body.plugMode #hint {
   }
   header {
     justify-content: flex-end;
-  }
-  .tabs {
-    left: 8px;
-    transform: none;
   }
 }
 
@@ -925,5 +899,35 @@ button:disabled {
   .set button {
     font-size: 11px;
     padding-inline: 3px;
+  }
+}
+
+@media (max-width: 600px) {
+  .top #act {
+    left: 3%;
+    right: 3%;
+    bottom: 112px;
+    flex-direction: row;
+    justify-content: space-evenly;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .top #act button {
+    padding: 9px 3px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .room #act {
+    max-height: calc(100% - 255px);
+    overflow-y: auto;
+  }
+}
+@media (max-height: 520px) {
+  #act {
+    max-height: calc(100% - 110px);
+    overflow-y: auto;
+    bottom: 80px;
+  }
+  #hint {
+    display: none;
   }
 }
