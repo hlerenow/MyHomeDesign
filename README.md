@@ -1,0 +1,36 @@
+# 栖光 · 三维家居漫游
+
+基于原有「窗边留空版」户型，使用 Vite、React 和 Three.js 渲染。模型和贴图随项目提供。
+
+## 本地运行
+
+建议使用 Node.js 22.12 或以上的 22.x 版本。浏览器需要支持 WebGL 2 和 DecompressionStream。在项目目录运行以下命令，通过终端显示的 HTTP 地址打开。
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5187
+```
+
+## 浏览房间
+
+- 首次进入时镜头环绕靠近全屋。拖动、滚轮或按键可中断动画，顶部回转箭头可重播。系统开启减少动态效果时跳过自动播放。
+- 在全屋视角拖动旋转，滚轮或双指缩放。点击底部房间名进入漫游，使用 WASD、方向键或触屏摇杆移动，拖动环视。点击「返回全屋」退出漫游。
+- 点击「标注」在当前视角查看尺寸，使用清单筛选物品。插座透视与尺寸标注互斥。
+- 点击「夜景」或「白天」改变照明。浏览器允许本地存储时会记住选择。
+
+## 代码与资源
+
+- React 界面位于 src/main.jsx、src/Stage.jsx，样式位于 src/styles.css。
+- src/tour.js 负责场景装载、相机和交互，src/lighting.js 管理光照，src/views.js 定义 27 个视角。
+- public/home.bin 是 gzip 压缩的模型，需与 src/layout.json 配套使用。服务端应按二进制文件提供，解压由浏览器中的模型加载器负责。
+- src/items.json 与 src/plugs.json 保存尺寸及点位。模型用于设计预览，实际尺寸以现场复核为准。
+
+## 检查和构建
+
+```sh
+npm run lint
+npm run build
+npm run preview
+```
+
+部署时将 dist 目录完整放到静态网站。使用 git log --oneline 查看本地变更记录。
