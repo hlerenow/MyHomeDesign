@@ -49,6 +49,7 @@ export function startTour(onViewChange, night = false) {
   function setNight(value) {
     night = value
     lightScene({ renderer, sun, sky, lamps, scene, layers, night, top: mode === 'top', projecting })
+    if (consoleWash) consoleWash.material.opacity = projecting ? 0.025 : night ? 0.48 : 0.21
     fixtureGlass.emissiveIntensity = projecting ? 0.035 : night ? 1.6 : 1.1
     renderer.shadowMap.needsUpdate = true
     dirty = true
@@ -73,6 +74,7 @@ export function startTour(onViewChange, night = false) {
     sky,
     lamps = [],
     fixtureGlass,
+    consoleWash,
     dirty = !0,
     pointers = {},
     keys = {},
@@ -1965,10 +1967,13 @@ export function startTour(onViewChange, night = false) {
         }),
       )
       ;(P.position.set(u, y, E), layers.inside.add(P))
+      return P
     }
     ;(S(1.93, 2.391, 4.365, 3.29, 0.477, 0.86),
       S(1.93, 0.658, 4.365, 3.29, 0.442, 0.95),
       S(1.93, 0.214, 4.365, 3.23, 0.344, 0.64))
+    consoleWash = S(1.93, 0.018, 3.98, 3.32, 0.77, 0.21)
+    consoleWash.rotation.x = -Math.PI / 2
     let m = new Mesh(
       new SphereGeometry(28, 48, 24),
       new MeshBasicMaterial({

@@ -11,6 +11,11 @@ import {
 
 // Mounting coordinates in metres. Local +Z points away from the wall.
 const fixtures = [
+  ['餐厅', '酒柜上层灯带', 'wine', -1.648, 2.662, 4.081, 0, [2.09, 0.024, 0.015]],
+  ['餐厅', '酒柜中层灯带', 'wine', -1.648, 2.296, 4.081, 0, [2.09, 0.024, 0.015]],
+  ['餐厅', '酒柜下层灯带', 'wine', -1.92, 1.926, 4.081, 0, [1.54, 0.024, 0.015]],
+  ['客厅', '沙发吊顶灯带', 'cove', 1.96, 2.578, 1.265, 0, [3.17, 0.024, 0.015]],
+  ['客厅', '悬浮电视柜底灯带', 'floor', 1.93, 0.228, 3.983, 0, [3.13, 0.024, 0.015]],
   ['卫浴', '淋浴区吸顶灯', 'disc', -2.91, 2.8, -0.05, 0, [0.31, 0.31, 0.102], 2.1],
   ['卫浴', '马桶区吸顶灯', 'disc', -2.025, 2.8, -0.05, 0, [0.24, 0.24, 0.102], 1.6],
   ['厨房', '厨房长条平板灯', 'panel', -3.79, 2.8, 1.26, Math.PI / 2, [1.1, 0.265, 0.068]],
@@ -81,10 +86,16 @@ export function addFixtures(parent, lamps) {
         drum(0.046, 0.004, glass, u, -0.146, 0)
       }
       glow(0, -0.52, 0, 3.35, 2.85)
-    } else if (type === 'strip') {
+    } else if (['strip', 'wine', 'cove', 'floor'].includes(type)) {
       part(new BoxGeometry(width, 0.01, 0.024), brass, 0, -0.005, 0)
       part(new BoxGeometry(width - 0.01, 0.005, 0.019), glass, 0, -0.0125, 0)
-      for (const u of [-width * 0.28, width * 0.28]) glow(u, -0.12, 0, 0.15, 0.94)
+      if (type === 'wine') {
+        for (const u of [-0.26 * width, 0.26 * width]) glow(u, -0.11, -0.03, 0.085, 0.68)
+      } else if (type === 'cove') {
+        for (const u of [-0.97, 0, 0.97]) glow(u, -0.24, 0, 0.43, 1.78)
+      } else if (type === 'strip') {
+        for (const u of [-width * 0.28, width * 0.28]) glow(u, -0.12, 0, 0.15, 0.94)
+      }
     } else {
       drum(0.041, 0.018, ivory, 0, 0, 0.009).rotation.x = Math.PI / 2
       drum(0.009, 0.08, ivory, 0, 0, 0.055).rotation.x = Math.PI / 2
