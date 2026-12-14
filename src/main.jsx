@@ -154,7 +154,7 @@ function App() {
           step="0.01"
           defaultValue="0"
         />
-        <button onClick={() => tour.overview()}>完成</button>
+        <button onClick={() => tour.endAssembly()}>完成</button>
       </section>
       {error && (
         <div role="alert">

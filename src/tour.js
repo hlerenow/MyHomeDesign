@@ -130,19 +130,28 @@ export function startTour(onViewChange, night = false) {
     assembly = null
     setNight(night)
     document.body.classList.remove('assembling')
+    to(
+      String(currentView + 1).padStart(2, '0') + '    /    TOUR',
+      viewpoints[currentView][0],
+      viewpoints[currentView][7],
+    )
     element('assemble').setAttribute('aria-pressed', 'false')
     renderer.shadowMap.needsUpdate = true
     dirty = true
   }
   function assemble() {
-    if (assembly) {
-      overview()
-      return
-    }
+    if (assembly) return endAssembly()
     if (powerMode) togglePower(false)
     if (window.measureState().enabled) element('measureClose').click()
-    overview()
+    if (mode !== 'room') {
+      enterRoom(0)
+      // Look across the living room towards the dining area and bedroom doors.
+      eye.set(4.59, 1.54, 3.63)
+      yaw = -1.18
+      pitch = -0.12
+    } else if (projecting || nicheCut || guestSeat) enterRoom(currentView)
     assembly = startAssembly(scene, layers)
+    dirty = true
     document.body.classList.add('assembling')
     element('assemble').setAttribute('aria-pressed', 'true')
     element('pauseBuild').textContent = '暂停'
@@ -1239,11 +1248,9 @@ export function startTour(onViewChange, night = false) {
     if (!(!ready || mode === 'photo')) {
       if (mode === 'top') {
         // Approach the model along an arc, leaving user camera settings intact.
-        const arc = assembly ? 1 - MathUtils.smoothstep(assembly.time, 0, duration) : 0
-        const distance =
-          (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38 + arc * 0.12)) / zoom
-        const angle = azimuth - intro * 0.58 - arc * 0.65
-        const tilt = elevation - intro * 0.48 - arc * 0.46
+        const distance = (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38)) / zoom
+        const angle = azimuth - intro * 0.58
+        const tilt = elevation - intro * 0.48
         const center = 1.18
         camera.position.set(
           distance * Math.sin(angle) * Math.cos(tilt),
@@ -1283,8 +1290,10 @@ export function startTour(onViewChange, night = false) {
         mesh.scale.x = 1 - 0.91 * t * t * (3 - 2 * t)
         mesh.position.x = edge * (1 - mesh.scale.x)
       }
-      showReflection()
-      entryReflection()
+      if (!assembly || assembly.time >= 8.1) {
+        showReflection()
+        entryReflection()
+      }
       ;(renderer.render(scene, camera), (dirty = !1))
     }
   }
@@ -1316,10 +1325,10 @@ export function startTour(onViewChange, night = false) {
     const turnDt = clamp((i - lastFrame) / 1000, 0, 1 / 30)
     if (assembly) {
       if (!assembly.paused && !document.hidden) {
-        assembly.time += clamp((i - lastFrame) / 1000, 0, 0.12)
+        assembly.time += lastFrame ? clamp((i - lastFrame) / 1000, 0, 0.35) : 0
         dirty = true
       }
-      if (assembly.time >= duration && !assembly.paused) overview()
+      if (assembly.time >= duration) endAssembly()
       else if (dirty) {
         const time = assembly.time
         assembly.frame(time, night)
@@ -1341,7 +1350,7 @@ export function startTour(onViewChange, night = false) {
                 ? '家具落位'
                 : time < 8.1
                   ? '灯具与陈设'
-                  : '全屋鸟瞰'
+                  : '漫游预览'
         renderer.shadowMap.needsUpdate = true
       }
     }
@@ -1391,7 +1400,8 @@ export function startTour(onViewChange, night = false) {
             (dirty = !0))
           let o = viewpoints.map((l) => Math.hypot(eye.x - l[1], eye.z - l[2])),
             c = o.indexOf(Math.min(...o))
-          !projecting &&
+          !assembly &&
+            !projecting &&
             c !== currentView &&
             o[c] + 0.22 < o[currentView] &&
             ((currentView = c),
@@ -1466,7 +1476,6 @@ export function startTour(onViewChange, night = false) {
   }
   function bindControls(i) {
     ;((i.onpointerdown = (e) => {
-      if (assembly) overview()
       ;(i.setPointerCapture(e.pointerId), (pointers[e.pointerId] = [e.clientX, e.clientY]), (pinch = 0))
     }),
       (i.onpointermove = (e) => {
@@ -1496,7 +1505,6 @@ export function startTour(onViewChange, night = false) {
             clearTurn()
           }),
       (i.onwheel = (e) => {
-        if (assembly) overview()
         ;(e.preventDefault(),
           mode === 'top'
             ? (zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), 0.69, 2.053))
@@ -1542,14 +1550,20 @@ export function startTour(onViewChange, night = false) {
   window.onresize = resize
   window.onkeydown = (i) => {
     if (assembly) {
-      if (i.code === 'Escape') overview()
-      if (i.code === 'Space' && !i.target.matches('button')) {
-        i.preventDefault()
-        if (!i.repeat) pauseBuild(!assembly.paused)
+      if (i.code === 'Escape') return endAssembly()
+      if (i.code === 'Space') {
+        if (!i.target.matches('button')) {
+          i.preventDefault()
+          if (!i.repeat) pauseBuild(!assembly.paused)
+        }
+        return
       }
-      return
     }
-    if (i.target.matches('input,select,textarea') || (i.code === 'Space' && i.target.matches('button')))
+    if (
+      (i.target.matches('input,select,textarea') &&
+        !(i.target.id === 'seekBuild' && /^Key[WASD]$/.test(i.code))) ||
+      (i.code === 'Space' && i.target.matches('button'))
+    )
       return
     if (!acPanel.open && !element('guide').open) {
       i.code === 'Space'
@@ -1943,7 +1957,7 @@ export function startTour(onViewChange, night = false) {
       buildMap(),
       show('status', !1),
       (ready = !0),
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? overview() : replay(),
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? enterRoom(0) : assemble(),
       tick(0),
       (window.measureProject = (x, y, z) => {
         const q = eye.clone().set(x, y, z).project(camera)
@@ -1977,6 +1991,7 @@ export function startTour(onViewChange, night = false) {
     overview,
     replay,
     assemble,
+    endAssembly,
     setNight,
     enterRoom,
     walk: () => enterRoom(currentView),
