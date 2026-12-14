@@ -1626,7 +1626,20 @@ export function startTour(onViewChange, night = false) {
       d = a(assets.trees)
     f.colorSpace = d.colorSpace = SRGBColorSpace
     let p = 0
+    // Omit the original bedroom lamp without shifting the packed appliance indices.
+    const removedLampVertices = new Map([
+      [28, 4320],
+      [158, 1080],
+      [159, 6480],
+    ])
     for (let [u, , E, T, w] of layout.mesh) {
+      const skip = removedLampVertices.get(partIndex) ?? 0
+      p += skip * 6
+      w -= skip
+      if (!w) {
+        partIndex++
+        continue
+      }
       let A = new Float32Array(w * 3),
         g = new Float32Array(w * 3),
         M = new Float32Array(w * 2),

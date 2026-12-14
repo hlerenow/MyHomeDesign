@@ -6,7 +6,7 @@ import {
   MeshLambertMaterial,
   PointLight,
   SphereGeometry,
-  TorusGeometry,
+  SpotLight,
 } from 'three'
 
 // Mounting coordinates in metres. Local +Z points away from the wall.
@@ -17,10 +17,10 @@ const fixtures = [
   ['次卧', '黄铜包边柔光吸顶灯', 'disc', -2.05, 2.8, -2.65, 0, [0.46, 0.46, 0.102]],
   ['和室', '黄铜包边柔光吸顶灯', 'disc', 0.75, 2.8, -3.45, 0, [0.42, 0.42, 0.102]],
   ['和室', '工作台层板灯', 'strip', 1.62, 1.491, -1.825, Math.PI / 2, [1.22, 0.024, 0.015]],
-  ['主卧', '床头壁灯 · 柜侧', 'sconce', 2.27, 1.49, -2.526, 0, [0.098, 0.132, 0.338]],
-  ['主卧', '床头壁灯 · 窗侧', 'sconce', 4.175, 1.49, -2.526, 0, [0.098, 0.132, 0.338]],
-  ['次卧', '床头壁灯 · 柜侧', 'sconce', -3.37, 1.32, -2.265, Math.PI / 2, [0.098, 0.132, 0.338]],
-  ['次卧', '床头壁灯 · 窗侧', 'sconce', -3.37, 1.32, -4.115, Math.PI / 2, [0.098, 0.132, 0.338]],
+  ['主卧', '床头射灯 · 柜侧', 'sconce', 2.27, 1.49, -2.526, 0, [0.082, 0.154, 0.134]],
+  ['主卧', '床头射灯 · 窗侧', 'sconce', 4.175, 1.49, -2.526, 0, [0.082, 0.154, 0.134]],
+  ['次卧', '床头射灯 · 柜侧', 'sconce', -3.37, 1.32, -2.265, Math.PI / 2, [0.082, 0.154, 0.134]],
+  ['次卧', '床头射灯 · 窗侧', 'sconce', -3.37, 1.32, -4.115, Math.PI / 2, [0.082, 0.154, 0.134]],
 ]
 export const fixtureItems = fixtures.map(([room, name, type, x, y, z, angle, size]) => {
   const offset = type === 'sconce' ? 0.09 : 0
@@ -73,16 +73,22 @@ export function addFixtures(parent, lamps) {
       part(new BoxGeometry(width - 0.01, 0.005, 0.019), glass, 0, -0.0125, 0)
       for (const u of [-width * 0.28, width * 0.28]) glow(u, -0.12, 0, 0.15, 0.94)
     } else {
-      drum(0.049, 0.02, bronze, 0, 0, 0.01).rotation.x = Math.PI / 2
-      drum(0.037, 0.007, brass, 0, 0, 0.0235).rotation.x = Math.PI / 2
-      drum(0.011, 0.073, brass, 0, 0, 0.061).rotation.x = Math.PI / 2
-      drum(0.034, 0.3, glass, 0, 0, 0.098)
-      for (const side of [-1, 1]) {
-        drum(0.036, 0.019, brass, 0, side * 0.1595, 0.096)
-        part(new TorusGeometry(0.034, 0.002, 8, 32), bronze, 0, side * 0.149, 0.098).rotation.x =
-          Math.PI / 2
+      drum(0.041, 0.018, ivory, 0, 0, 0.009).rotation.x = Math.PI / 2
+      drum(0.009, 0.08, ivory, 0, 0, 0.055).rotation.x = Math.PI / 2
+      const tilt = -0.27
+      function barrel(radius, h, offset, mat) {
+        drum(radius, h, mat, 0, -offset * Math.cos(tilt), 0.1 - offset * Math.sin(tilt)).rotation.x =
+          tilt
       }
-      glow(0, -0.015, 0.24, 0.32, 1.22)
+      barrel(0.038, 0.115, 0, ivory)
+      barrel(0.032, 0.004, 0.058, bronze)
+      barrel(0.023, 0.002, 0.06, glass)
+      const beam = new SpotLight(0xffe2b9, 1.25, 1.65, 0.73, 0.78, 1.5)
+      beam.position.set(0, -0.065, 0.118)
+      beam.target.position.set(0, -1, 0.38)
+      beam.userData = { base: 1.25, local: true }
+      group.add(beam, beam.target)
+      lamps.push(beam)
     }
   }
   return glass
