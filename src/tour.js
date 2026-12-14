@@ -1,4 +1,4 @@
-import { startAssembly, duration } from './assembly'
+import { startAssembly, duration, cueTime } from './assembly'
 import { addPaperHolder } from './paperHolder'
 import { lightScene } from './lighting'
 import { viewpoints } from './views'
@@ -1278,7 +1278,7 @@ export function startTour(onViewChange, night = false) {
         mesh.scale.x = 1 - 0.91 * t * t * (3 - 2 * t)
         mesh.position.x = edge * (1 - mesh.scale.x)
       }
-      if (!assembly || assembly.time >= 8.1) {
+      if (!assembly || cueTime(assembly.time) >= 8.1) {
         showReflection()
         entryReflection()
       }
@@ -1318,7 +1318,7 @@ export function startTour(onViewChange, night = false) {
       }
       if (assembly.time >= duration) endAssembly()
       else if (dirty) {
-        const time = assembly.time
+        const time = cueTime(assembly.time)
         assembly.frame(time, night)
         // At dusk, illuminate the rooms in sequence as the last pieces settle.
         if (night) {
@@ -1328,7 +1328,7 @@ export function startTour(onViewChange, night = false) {
               lamp.userData.base * 1.25 * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.65))
           })
         }
-        element('seekBuild').value = time
+        element('seekBuild').value = assembly.time
         element('sub').textContent =
           time < 0.9
             ? '地面铺设'

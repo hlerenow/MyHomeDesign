@@ -2,7 +2,9 @@ import { wallBlocks } from './wallBlocks'
 import { BufferGeometry, LineBasicMaterial, LineSegments, Vector3, MathUtils } from 'three'
 import layout from './layout.json'
 
-export const duration = 9
+export const duration = 5
+// Keep all geometry and lighting cues on their original nine-unit timeline.
+export const cueTime = (seconds) => (seconds / duration) * 9
 const smooth = MathUtils.smoothstep
 const ranges = new WeakMap()
 
