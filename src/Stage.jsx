@@ -1,4 +1,4 @@
-export function Stage({ children }) {
+export function Stage({ children, playback }) {
   return (
     <>
       <main id="stage">
@@ -7,6 +7,7 @@ export function Stage({ children }) {
           <small id="kicker">INTERIOR / 01</small>
           <h1 id="title">全屋鸟瞰</h1>
           <p id="sub">奶油白 · 浅橡木</p>
+          {playback}
         </div>
         <div id="plan" hidden>
           <svg viewBox="-5.72 -4.97 11.44 9.94" id="map"></svg>
@@ -147,7 +148,7 @@ export function Stage({ children }) {
           WASD、方向键或左下摇杆移动，鼠标或手指拖动环视。途中遇到家具可绕行，点小地图上的圆点可以切换房间。
         </p>
         <p>
-          <b>拼装</b> 拼装中也能走动和环视。拖动进度条可暂停细看，按 Esc 在当前位置完成拼装。
+          <b>拼装</b> 全屋鸟瞰中可边拼装边旋转、缩放。拖动进度条可暂停细看，按 Esc 直接完成。
         </p>
         <p>
           <b>日夜</b> 点击「夜景」或「白天」切换光照，当前视角保持不变。

@@ -931,45 +931,32 @@ button:disabled {
     display: none;
   }
 }
-#assemblyControls,
-.assembling :is(#act, #hint, #views, #measure, #powerBtn, #climateBtn, #help, #replay) {
+#assemblyControls {
   display: none;
 }
 .assembling #assemblyControls {
   display: flex;
-  position: absolute;
-  bottom: 5%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(480px, 94vw);
   align-items: center;
-  padding: 5px;
-  border-radius: 32px;
-  color: #fff9ef;
-  background: #30291fe6;
-  backdrop-filter: blur(16px);
-  border: 1px solid #ffffff52;
-  box-shadow: 0 10px 36px #130e0824;
+  gap: 6px;
+  pointer-events: auto;
+  margin-top: 8px;
+}
+#assemblyControls button {
+  font-size: 12px;
+  padding: 5px 4px;
 }
 #seekBuild {
-  min-width: 0;
-  flex: 1;
-  accent-color: #efbe82;
+  width: clamp(78px, 10vw, 142px);
+  margin: 0;
+  accent-color: #ac6337;
   cursor: pointer;
-}
-[data-time='night'] #assemblyControls {
-  background: #121f34ed;
 }
 [data-time='night'] #seekBuild {
   accent-color: #95dcff;
 }
 #assemble[aria-pressed='true'] {
-  background: #b97343;
+  background: #9e5b31;
   color: white;
-}
-.assembling .set {
-  justify-content: center;
-  gap: 10px;
 }
 @media (max-width: 390px) {
   .set button {

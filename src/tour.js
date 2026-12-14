@@ -130,11 +130,7 @@ export function startTour(onViewChange, night = false) {
     assembly = null
     setNight(night)
     document.body.classList.remove('assembling')
-    to(
-      String(currentView + 1).padStart(2, '0') + '    /    TOUR',
-      viewpoints[currentView][0],
-      viewpoints[currentView][7],
-    )
+    element('sub').textContent = '三室两厅　·　珍珠白与浅橡木'
     element('assemble').setAttribute('aria-pressed', 'false')
     renderer.shadowMap.needsUpdate = true
     dirty = true
@@ -143,19 +139,13 @@ export function startTour(onViewChange, night = false) {
     if (assembly) return endAssembly()
     if (powerMode) togglePower(false)
     if (window.measureState().enabled) element('measureClose').click()
-    if (mode !== 'room') {
-      enterRoom(0)
-      // Look across the living room towards the dining area and bedroom doors.
-      eye.set(4.59, 1.54, 3.63)
-      yaw = -1.18
-      pitch = -0.12
-    } else if (projecting || nicheCut || guestSeat) enterRoom(currentView)
+    if (mode !== 'top' || detailMode || intro) overview()
     assembly = startAssembly(scene, layers)
     dirty = true
     document.body.classList.add('assembling')
     element('assemble').setAttribute('aria-pressed', 'true')
     element('pauseBuild').textContent = '暂停'
-    to('02    /    ASSEMBLY', '全屋拼装', '地面铺设')
+    element('sub').textContent = '地面铺设'
   }
   function pauseBuild(paused) {
     if (!assembly) return
@@ -643,6 +633,8 @@ export function startTour(onViewChange, night = false) {
       dirty = true
     }
   }
+  for (const id of ['measure', 'powerBtn', 'climateBtn', 'foldNook'])
+    element(id).addEventListener('click', endAssembly, true)
   element('powerBtn').onclick = () => togglePower(!powerMode)
   element('plugExit').onclick = () => togglePower(false)
   for (const k of ['measure', 'climateBtn'])
@@ -1350,7 +1342,7 @@ export function startTour(onViewChange, night = false) {
                 ? '家具落位'
                 : time < 8.1
                   ? '灯具与陈设'
-                  : '漫游预览'
+                  : '全屋鸟瞰'
         renderer.shadowMap.needsUpdate = true
       }
     }
@@ -1957,7 +1949,8 @@ export function startTour(onViewChange, night = false) {
       buildMap(),
       show('status', !1),
       (ready = !0),
-      matchMedia('(prefers-reduced-motion: reduce)').matches ? enterRoom(0) : assemble(),
+      overview(),
+      !matchMedia('(prefers-reduced-motion: reduce)').matches && assemble(),
       tick(0),
       (window.measureProject = (x, y, z) => {
         const q = eye.clone().set(x, y, z).project(camera)
@@ -1981,6 +1974,7 @@ export function startTour(onViewChange, night = false) {
       pos: eye.toArray(),
       azimuth,
       elevation,
+      zoom,
       yaw: yaw,
       pitch: pitch,
       tri: renderer.info.render.triangles,

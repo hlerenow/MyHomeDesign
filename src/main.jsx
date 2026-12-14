@@ -130,7 +130,23 @@ function App() {
           </button>
         </nav>
       </header>
-      <Stage>
+      <Stage
+        playback={
+          <section id="assemblyControls" aria-label="全屋拼装播放控制">
+            <button id="pauseBuild">暂停</button>
+            <input
+              type="range"
+              id="seekBuild"
+              aria-label="拼装进度"
+              min="0"
+              max={duration}
+              step="0.01"
+              defaultValue="0"
+            />
+            <button onClick={() => tour.endAssembly()}>完成</button>
+          </section>
+        }
+      >
         {viewpoints.map(([name], i) => (
           <button
             key={name}
@@ -143,19 +159,6 @@ function App() {
           </button>
         ))}
       </Stage>
-      <section id="assemblyControls" aria-label="全屋拼装播放控制">
-        <button id="pauseBuild">暂停</button>
-        <input
-          type="range"
-          id="seekBuild"
-          aria-label="拼装进度"
-          min="0"
-          max={duration}
-          step="0.01"
-          defaultValue="0"
-        />
-        <button onClick={() => tour.endAssembly()}>完成</button>
-      </section>
       {error && (
         <div role="alert">
           模型加载失败，请检查网络和 WebGL 2 支持。
