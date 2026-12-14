@@ -85,24 +85,20 @@ export function startTour(onViewChange, night = false) {
       (element('title').textContent = t),
       (element('sub').textContent = e))
   }
-  const turnLimit = MathUtils.degToRad(90)
+  const walkTurnLimit = MathUtils.degToRad(150)
   let turnX = 0,
     turnY = 0
   function clearTurn() {
     turnX = turnY = 0
   }
   function applyTurn(dt) {
+    if (mode !== 'room') return
     const length = Math.hypot(turnX, turnY)
     if (!length) return
     // One angular budget per frame, shared by both axes and all pointer events.
-    const scale = Math.min(1, (turnLimit * dt) / length)
-    if (mode === 'top') {
-      azimuth += turnX * scale
-      elevation = clamp(elevation + turnY * scale, 0.21, 1.558)
-    } else {
-      yaw += turnX * scale
-      pitch = clamp(pitch + turnY * scale, -1.34, 1.28)
-    }
+    const scale = Math.min(1, (walkTurnLimit * dt) / length)
+    yaw += turnX * scale
+    pitch = clamp(pitch + turnY * scale, -1.34, 1.28)
     // Discard excess motion so a flick never queues more rotation.
     clearTurn()
     dirty = true
@@ -1485,8 +1481,14 @@ export function startTour(onViewChange, night = false) {
           dirty = true
           return
         }
-        turnX -= dx * (mode === 'top' ? 0.006 : 0.004)
-        turnY += dy * (mode === 'top' ? 0.005 : -0.004)
+        if (mode === 'top') {
+          azimuth -= dx * 0.006
+          elevation = clamp(elevation + dy * 0.005, 0.21, 1.558)
+          dirty = true
+        } else {
+          turnX -= dx * 0.004
+          turnY -= dy * 0.004
+        }
       }),
       (i.onpointerup =
         i.onpointercancel =
