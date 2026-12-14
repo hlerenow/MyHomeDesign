@@ -1642,6 +1642,7 @@ export function startTour(onViewChange, night = false) {
         ((D.map = o),
         D.color.setRGB(...(E.startsWith('橡木地板') ? [0.994, 0.722, 0.495] : [1.04, 0.749, 0.48]))),
         N && ((D.map = c), D.color.multiplyScalar(1.23), (D.color.b *= 0.84)),
+        /米白灰泥$/.test(E) && D.color.setRGB(1.04, 0.965, 0.837),
         E === '手织羊毛' && ((D.map = l), D.color.setRGB(1.06, 0.932, 0.731)),
         E === '哑光白电视墙' &&
           (D.color.setRGB(1.23, 1.31, 1.44), (D.roughness = 0.94), (D.metalness = 0)),

@@ -16,12 +16,12 @@ export function lightScene({ renderer, sun, sky, lamps, scene, layers, night, to
   if (day) sun.position.set(8, top ? 11 : 4, 2)
   else sun.position.set(4, 10, 3)
   sun.color.set(night ? 0xa2baff : 0xffefcf)
-  sky.color.set(night ? 0x9cbafa : cinema ? 0xfff4e4 : 0xeff4ff)
-  sky.groundColor.set(night ? 0xb29a93 : cinema ? 0xffdec4 : 0xf1d4b9)
+  sky.color.set(night ? 0x9cbafa : cinema ? 0xfff4e4 : 0xfff4e3)
+  sky.groundColor.set(night ? 0xb29a93 : cinema ? 0xffdec4 : 0xffe4c8)
   sun.intensity = cinema ? 0.1 : night ? 0.28 : top ? 2.37 : 1.53
   sky.intensity = cinema ? 0.45 : night ? 0.84 : top ? 1.01 : 1.17
   for (const lamp of lamps) {
-    lamp.color.set(night ? 0xffcf99 : 0xffe7c6)
+    lamp.color.set(night ? 0xffcf99 : 0xffe2b9)
     const factor = cinema ? 0.14 : night ? 1.31 : top ? 0.69 : 0.88
     lamp.intensity = lamp.userData.base * factor
     lamp.userData.level = lamp.intensity
