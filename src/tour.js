@@ -1,3 +1,4 @@
+import { createPet } from './pet'
 import { addFixtures } from './fixtures'
 import { startAssembly, duration, cueTime } from './assembly'
 import { addPaperHolder } from './paperHolder'
@@ -180,6 +181,7 @@ export function startTour(onViewChange, night = false) {
     stopIntro()
     if (nicheCut) setNicheCut(false)
     detailMode = false
+    element('petFocus').textContent = '看小狗'
     element('basin').textContent = '洗漱台'
     element('detail').textContent = '厨房入口'
     ;(resetInput(),
@@ -837,12 +839,50 @@ export function startTour(onViewChange, night = false) {
       renderer.shadowMap.needsUpdate = true
     }
   }
+  let pet,
+    petTilt = 0.56,
+    petTime = 0
+  const panel = element('petPanel')
+  function showPet(open) {
+    panel.hidden = !open
+    element('petToggle').setAttribute('aria-expanded', String(open))
+    element('petToggle').classList.toggle('active', open)
+  }
+  element('petToggle').onclick = () => showPet(panel.hidden)
+  element('petFocus').onclick = () => {
+    if (!pet) return
+    if (detailMode === 3) return overview()
+    if (powerMode) togglePower(false)
+    if (window.measureState().enabled) element('measureClose').click()
+    overview()
+    detailMode = 3
+    azimuth = pet.root.rotation.y
+    elevation = petTilt = 0.56
+    to('PET    /    BICHON', '糯米', '白色比熊 · 点击小狗摸摸头')
+    element('hint').textContent = '拖动旋转　·　滚轮或双指缩放'
+    element('petFocus').textContent = '返回全屋'
+  }
+  for (const [id, action] of Object.entries({
+    petPat: 'pat',
+    petFollow: 'follow',
+    petHome: 'home',
+    petFree: 'free',
+  })) {
+    element(id).onclick = () => {
+      if (!pet) return
+      if (action === 'follow' && mode !== 'room') {
+        enterRoom(0)
+        pitch = -0.65
+      }
+      pet.command(action)
+    }
+  }
   let pushPointer
   window.addEventListener(
     'pointerdown',
     (e) => {
       pushPointer =
-        mode === 'room' && e.target === renderer?.domElement && e.isPrimary
+        !assembly && !powerMode && e.target === renderer?.domElement && e.isPrimary
           ? [e.clientX, e.clientY]
           : null
     },
@@ -853,7 +893,7 @@ export function startTour(onViewChange, night = false) {
     (e) => {
       const v = pushPointer
       pushPointer = null
-      if (!v || mode !== 'room' || Math.hypot(v[0] - e.clientX, v[1] - e.clientY) > 6) return
+      if (!v || !pet || Math.hypot(v[0] - e.clientX, v[1] - e.clientY) > 6) return
       const b = stage.getBoundingClientRect(),
         o = camera.position,
         dir = o
@@ -862,6 +902,13 @@ export function startTour(onViewChange, night = false) {
           .unproject(camera)
           .sub(o)
           .normalize()
+      const action = pet.hit(o, dir)
+      if (action) {
+        showPet(true)
+        pet.command(action)
+        return
+      }
+      if (mode !== 'room') return
       if (o.z < 0.88 || o.z > 4.14 || o.x < -0.55) return
       for (const p of pushTV) {
         const a = p.mesh.rotation.y,
@@ -1266,7 +1313,30 @@ export function startTour(onViewChange, night = false) {
           0.44 + distance * Math.cos(angle) * Math.cos(tilt),
         )
         camera.lookAt(0, center, 0.44)
-        if (detailMode === 2) {
+        if (detailMode === 3) {
+          const p = pet.root.position
+          const d = (1.67 * Math.max(1, 0.84 / camera.aspect)) / zoom
+          const dx = Math.sin(azimuth),
+            dz = Math.cos(azimuth)
+          let tilt = elevation
+          for (let r = 0.24; r < d * Math.cos(tilt); r += 0.08) {
+            if (!canStand(p.x + r * dx, p.z + r * dz)) {
+              tilt = Math.atan2(2.6, r)
+              break
+            }
+          }
+          const now = performance.now()
+          const change = Math.min(0.2, (now - petTime) / 1000) * 2.8
+          petTime = now
+          petTilt += clamp(tilt - petTilt, -change, change)
+          tilt = petTilt
+          camera.position.set(
+            p.x + d * dx * Math.cos(tilt),
+            p.y + 0.23 + d * Math.sin(tilt),
+            p.z + d * dz * Math.cos(tilt),
+          )
+          camera.lookAt(p.x, p.y + 0.23, p.z)
+        } else if (detailMode === 2) {
           let d = (3.55 * Math.max(1, 1.02 / camera.aspect)) / zoom
           camera.position.set(
             -1.13 + d * Math.sin(azimuth) * Math.cos(elevation),
@@ -1302,6 +1372,7 @@ export function startTour(onViewChange, night = false) {
         showReflection()
         entryReflection()
       }
+      pet.heart.quaternion.copy(pet.root.quaternion).invert().multiply(camera.quaternion)
       ;(renderer.render(scene, camera), (dirty = !1))
     }
   }
@@ -1425,6 +1496,19 @@ export function startTour(onViewChange, night = false) {
             onViewChange(currentView))
         }
       }
+      if (
+        pet.update(
+          i,
+          !!assembly || document.hidden,
+          mode === 'room' ? eye : null,
+          yaw,
+          camera,
+          detailMode === 3,
+        )
+      )
+        dirty = true
+      if (!panel.hidden && element('petStatus').textContent !== pet.status())
+        element('petStatus').textContent = pet.status()
       dirty && renderScene()
     }
   }
@@ -1990,6 +2074,7 @@ export function startTour(onViewChange, night = false) {
         color: 16777199,
       }),
     )
+    pet = createPet(scene, layers, canStand)
     ;((m.rotation.y = 1.052),
       layers.scape.add(m),
       bindControls(renderer.domElement),
@@ -2007,6 +2092,7 @@ export function startTour(onViewChange, night = false) {
       window.addEventListener(event, stopIntro, { capture: true, passive: true })
     }
     window.tourState = () => ({
+      pet: pet.state(),
       intro,
       assembly: assembly?.time,
       blockCount: assembly?.blockCount,

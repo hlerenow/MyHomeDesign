@@ -53,7 +53,21 @@ export function Stage({ children, playback }) {
             />
           </label>
         </div>
+        <aside id="petPanel" hidden>
+          <strong>糯米 · 比熊</strong>
+          <span id="petStatus" role="status" />
+          <div>
+            <button id="petFocus">看小狗</button>
+            <button id="petPat">摸摸头</button>
+            <button id="petFollow">跟我来</button>
+            <button id="petHome">回窝</button>
+            <button id="petFree">自由活动</button>
+          </div>
+        </aside>
         <div id="act">
+          <button id="petToggle" aria-controls="petPanel" aria-expanded="false">
+            小狗
+          </button>
           <button id="push0" hidden>
             弹开左柜
           </button>

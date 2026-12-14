@@ -990,3 +990,79 @@ button:disabled {
   background: #f3d6ab;
   color: #342418;
 }
+#petPanel {
+  position: absolute;
+  right: calc(3% + 107px);
+  bottom: 112px;
+  z-index: 2;
+  border-radius: 20px;
+  padding: 16px;
+  width: 202px;
+  color: #473c30;
+  background: #fffaf3f7;
+  box-shadow: 0 6px 30px #301e121c;
+  font-size: 13px;
+}
+#petStatus {
+  float: right;
+  color: #718265;
+  font-size: 12px;
+}
+#petPanel div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 12px;
+}
+#petPanel button {
+  background: #b5946420;
+  color: inherit;
+  padding: 9px 5px;
+  font-size: 13px;
+}
+#petPanel button:last-child {
+  grid-column: span 2;
+}
+#petPanel button:hover {
+  background: #a59e8055;
+}
+[data-time='night'] #petPanel {
+  background: #272430f5;
+  color: #fff5dc;
+}
+[data-time='night'] #petStatus {
+  color: #cbdaaf;
+}
+.assembling #petPanel,
+.plugMode #petPanel,
+.assembling #petToggle {
+  display: none;
+}
+@media (max-width: 600px) {
+  #petPanel {
+    padding: 10px 12px;
+  }
+  #petPanel button {
+    padding: 6px 3px;
+    font-size: 12px;
+  }
+  #petPanel div {
+    margin-top: 6px;
+  }
+  .top #petPanel div {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .top #petPanel button:last-child {
+    grid-column: auto;
+  }
+  .top #petPanel {
+    width: 94%;
+    bottom: 158px;
+    right: 3%;
+  }
+}
+@media (max-height: 520px) {
+  #petPanel {
+    bottom: 68px;
+  }
+}

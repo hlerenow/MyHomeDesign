@@ -1,6 +1,10 @@
 import furniture from './items.json'
 import { fixtureItems } from './fixtures'
-const items = [...furniture, ...fixtureItems]
+const items = [
+  ...furniture,
+  ...fixtureItems,
+  { room: '客厅', name: '窗边狗窝', position: [4.61, 0.19, 1.34], size: [0.7, 0.48, 0.16] },
+]
 export function setupMeasures() {
   window.rackLabels = items.filter((x) => x.name.endsWith('层晾鞋架'))
   const modeButton = document.getElementById('measure')
@@ -137,6 +141,7 @@ export function setupMeasures() {
     '次卧',
     '卫浴',
     '主卧',
+    '客厅',
     '客厅',
   ]
   let previous = 0
