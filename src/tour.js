@@ -1225,7 +1225,7 @@ export function startTour(onViewChange, night = false) {
       entryMirror.position.set(X, Y, Z)
       layers.inside.add(entryMirror)
     }
-    if (d < 0.04 || d > 5 || Math.abs(x - X) > 3.2) return
+    if (d < 0.04 || d > 5 || Math.abs(x - X) > 4.5) return
     camera.updateMatrixWorld()
     if (eye.clone().set(X, Y, Z).applyMatrix4(camera.matrixWorldInverse).z > 0.65) return
     let v = entryCam
