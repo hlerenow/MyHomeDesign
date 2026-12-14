@@ -146,7 +146,7 @@ export function startTour(onViewChange, night = false) {
   function pauseBuild(paused) {
     if (!assembly) return
     assembly.paused = paused
-    element('pauseBuild').textContent = paused ? '继续' : '暂停'
+    element('pauseBuild').textContent = paused ? '播放' : '暂停'
   }
   element('pauseBuild').onclick = () => pauseBuild(!assembly?.paused)
   element('seekBuild').oninput = (e) => {

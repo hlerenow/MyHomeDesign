@@ -969,3 +969,24 @@ button:disabled {
     padding-inline: 2px;
   }
 }
+#playBuild {
+  display: none;
+}
+.top:not(.assembling) #playBuild {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding: 7px 14px 7px 11px;
+  font-size: 13px;
+  pointer-events: auto;
+  background: #493b2c;
+  color: #fffaf1;
+}
+.top:not(.assembling) #playBuild:hover {
+  background: #9e5b31;
+}
+[data-time='night'] .top:not(.assembling) #playBuild {
+  background: #f3d6ab;
+  color: #342418;
+}

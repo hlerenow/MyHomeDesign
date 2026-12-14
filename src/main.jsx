@@ -132,19 +132,32 @@ function App() {
       </header>
       <Stage
         playback={
-          <section id="assemblyControls" aria-label="全屋拼装播放控制">
-            <button id="pauseBuild">暂停</button>
-            <input
-              type="range"
-              id="seekBuild"
-              aria-label="拼装进度"
-              min="0"
-              max={duration}
-              step="0.01"
-              defaultValue="0"
-            />
-            <button onClick={() => tour.endAssembly()}>完成</button>
-          </section>
+          <>
+            <button
+              id="playBuild"
+              disabled={!tour}
+              onClick={() => tour.assemble()}
+              title="播放全屋拼装动画"
+            >
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M3 2Q3 1 4 1.5L14 7.2Q15 8 14 8.8L4 14.5Q3 15 3 14Z" />
+              </svg>
+              播放
+            </button>
+            <section id="assemblyControls" aria-label="全屋拼装播放控制">
+              <button id="pauseBuild">暂停</button>
+              <input
+                type="range"
+                id="seekBuild"
+                aria-label="拼装进度"
+                min="0"
+                max={duration}
+                step="0.01"
+                defaultValue="0"
+              />
+              <button onClick={() => tour.endAssembly()}>完成</button>
+            </section>
+          </>
         }
       >
         {viewpoints.map(([name], i) => (
