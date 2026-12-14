@@ -11,6 +11,12 @@ import {
 
 // Mounting coordinates in metres. Local +Z points away from the wall.
 const fixtures = [
+  ['卫浴', '淋浴区吸顶灯', 'disc', -2.91, 2.8, -0.05, 0, [0.31, 0.31, 0.102], 2.1],
+  ['卫浴', '马桶区吸顶灯', 'disc', -2.025, 2.8, -0.05, 0, [0.24, 0.24, 0.102], 1.6],
+  ['厨房', '厨房长条平板灯', 'panel', -3.79, 2.8, 1.26, Math.PI / 2, [1.1, 0.265, 0.068]],
+  ['阳台', '洗衣区吸顶灯', 'disc', -4.38, 2.8, -0.72, 0, [0.37, 0.37, 0.102], 3.4],
+  ['阳台', '窗边休闲区吸顶灯', 'disc', 4.52, 2.8, 2.56, 0, [0.4, 0.4, 0.102]],
+
   ['玄关', '双筒玄关灯', 'spots', -3.62, 2.8, 3.27, 0, [0.48, 0.12, 0.148]],
   ['玄关', '鞋柜镜格灯带', 'strip', -3.62, 1.65, 4.035, 0, [1.57, 0.024, 0.015]],
   ['主卧', '黄铜包边柔光吸顶灯', 'disc', 3.35, 2.8, -0.985, 0, [0.56, 0.56, 0.102]],
@@ -32,7 +38,7 @@ export function addFixtures(parent, lamps) {
   const ivory = new MeshLambertMaterial({ color: 0xece5d6 })
   const bronze = new MeshLambertMaterial({ color: 0x564536 })
   const glass = new MeshLambertMaterial({ color: 0xfff6dc, emissive: 0xffe3b2 })
-  for (const [, name, type, x, y, z, angle, [width]] of fixtures) {
+  for (const [, name, type, x, y, z, angle, [width], power] of fixtures) {
     const group = new Group()
     group.name = name
     group.position.set(x, y, z)
@@ -60,6 +66,13 @@ export function addFixtures(parent, lamps) {
       drum(r, 0.039, ivory, 0, -0.059, 0)
       drum(r, 0.008, brass, 0, -0.08, 0)
       part(new SphereGeometry(1, 48, 16), glass, 0, -0.08, 0).scale.set(r - 0.011, 0.022, r - 0.011)
+      if (power) glow(0, -0.51, 0, power, 2.7)
+    } else if (type === 'panel') {
+      part(new BoxGeometry(width, 0.056, 0.265), ivory, 0, -0.028, 0)
+      part(new BoxGeometry(width - 0.026, 0.012, 0.239), glass, 0, -0.062, 0)
+      // Cabinet and cooker hood diffusers are already in the original mesh.
+      glow(-1.09, -1.32, -0.31, 0.61, 1.18)
+      glow(0.57, -1.29, -0.93, 0.53, 1.13)
     } else if (type === 'spots') {
       part(new BoxGeometry(width, 0.035, 0.12), ivory, 0, -0.0175, 0)
       for (const u of [-0.163, 0.163]) {
