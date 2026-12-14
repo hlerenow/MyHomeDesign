@@ -80,6 +80,9 @@ export function Stage({ children, playback }) {
           <button id="rackToggle" hidden>
             调节鞋架
           </button>
+          <button id="fridgeToggle" aria-expanded="false" hidden>
+            打开冰箱
+          </button>
           <button id="otherNiche" hidden>
             查看冰箱侧
           </button>

@@ -1,3 +1,4 @@
+import { buildFridge } from './fridge'
 import { createPet } from './pet'
 import { addFixtures } from './fixtures'
 import { startAssembly, duration, cueTime } from './assembly'
@@ -915,6 +916,10 @@ export function startTour(onViewChange, night = false) {
           .unproject(camera)
           .sub(o)
           .normalize()
+      if (mode === 'room' && !nicheCut && o.z < 3.713 && fridge.hit(o, dir)) {
+        toggleFridge()
+        return
+      }
       const action = pet.hit(o, dir)
       if (action) {
         showPet(true)
@@ -940,6 +945,24 @@ export function startTour(onViewChange, night = false) {
     true,
   )
   const trimPanels = []
+  let fridge
+  const fridgeButton = element('fridgeToggle')
+  function toggleFridge() {
+    fridge.toggle()
+    fridgeButton.textContent = fridge.open ? '关上冰箱' : '打开冰箱'
+    fridgeButton.setAttribute('aria-expanded', String(fridge.open))
+  }
+  fridgeButton.onclick = toggleFridge
+  function updateFridge(dt) {
+    fridgeButton.hidden =
+      mode !== 'room' ||
+      nicheCut ||
+      !(currentView === 15 || Math.hypot(eye.x + 0.1215, eye.z - 3.713) < 1.4)
+    if (!assembly && fridge.update(dt)) {
+      dirty = true
+      renderer.shadowMap.needsUpdate = true
+    }
+  }
   const nicheButton = element('otherNiche'),
     fridgeParts = []
   let partIndex = 0,
@@ -1457,6 +1480,7 @@ export function startTour(onViewChange, night = false) {
     let t = Math.min(0.056, (i - lastFrame) / 1e3)
     if (
       ((lastFrame = i),
+      updateFridge(t),
       pushStep(t),
       dbMove(t),
       rackView(),
@@ -2091,6 +2115,7 @@ export function startTour(onViewChange, night = false) {
         color: 16777199,
       }),
     )
+    fridge = buildFridge(fridgeParts, layers.walls)
     pet = createPet(scene, layers, canStand)
     ;((m.rotation.y = 1.052),
       layers.scape.add(m),
@@ -2109,6 +2134,7 @@ export function startTour(onViewChange, night = false) {
       window.addEventListener(event, stopIntro, { capture: true, passive: true })
     }
     window.tourState = () => ({
+      fridge: fridge.progress,
       pet: pet.state(),
       intro,
       assembly: assembly?.time,
