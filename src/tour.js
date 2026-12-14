@@ -1326,20 +1326,20 @@ export function startTour(onViewChange, night = false) {
         // At dusk, illuminate the rooms in sequence as the last pieces settle.
         if (night) {
           lamps.forEach((lamp, index) => {
-            const start = 10.15 + index * 0.27
+            const start = 6.95 + index * 0.19
             lamp.intensity =
-              lamp.userData.base * 1.25 * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.85))
+              lamp.userData.base * 1.25 * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.65))
           })
         }
         element('seekBuild').value = time
         element('sub').textContent =
-          time < 2
+          time < 0.9
             ? '地面铺设'
-            : time < 5.5
+            : time < 4.35
               ? '墙体与门窗'
-              : time < 9
+              : time < 6.9
                 ? '家具落位'
-                : time < 11.7
+                : time < 8.1
                   ? '灯具与陈设'
                   : '全屋鸟瞰'
         renderer.shadowMap.needsUpdate = true
@@ -1955,6 +1955,7 @@ export function startTour(onViewChange, night = false) {
     window.tourState = () => ({
       intro,
       assembly: assembly?.time,
+      blockCount: assembly?.blockCount,
       night,
       mode: mode,
       cur: currentView,

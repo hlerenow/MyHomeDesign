@@ -1,7 +1,8 @@
+import { wallBlocks } from './wallBlocks'
 import { BufferGeometry, LineBasicMaterial, LineSegments, Vector3, MathUtils } from 'three'
 import layout from './layout.json'
 
-export const duration = 13
+export const duration = 9
 const smooth = MathUtils.smoothstep
 const ranges = new WeakMap()
 
@@ -44,27 +45,31 @@ function motion(layer, mesh, part) {
   const { x, y, z } = center.clone().applyMatrix4(mesh.matrixWorld)
   const wave = MathUtils.clamp(0.5 + 0.061 * x + 0.039 * z, 0, 1)
   const base = layer === 'floor' && !mesh.name.includes('羊毛')
-  const wall = layer === 'walls' || mesh.name === '米白灰泥'
+  const wall = layer === 'walls'
   const door = layer === 'doors'
   const size = Math.max(span.x, span.y, span.z)
   let at, seconds, drop
   if (base) {
-    at = wave * 1.55 + (y > 0 ? 0.38 : 0)
-    seconds = 0.93
+    at = wave * 0.8 + (y > 0 ? 0.16 : 0)
+    seconds = 0.55
     drop = -0.65
+  } else if (mesh.name.includes('顶米白灰泥')) {
+    at = 4.35
+    seconds = 0.68
+    drop = 1.25
   } else if (wall) {
-    at = 1.94 + wave * 3.05
-    seconds = 1.34
-    drop = 2.5
+    at = 2.65 + wave * 1.55
+    seconds = 0.62
+    drop = 1.4
   } else if (door) {
-    at = 4.65 + wave * 1.32
-    seconds = 1.05
+    at = 3.65 + wave * 0.9
+    seconds = 0.65
     drop = 1.45
   } else {
     // Bring larger pieces in first, followed by fittings and accessories.
     const detail = 1 - smooth(size, 0.1, 1.25)
-    at = 5.5 + wave * 3.38 + detail * 1.64 + Math.max(0, y) * 0.33
-    seconds = 1.15 - detail * 0.32
+    at = 4.2 + wave * 2.22 + detail * 1.08 + Math.max(0, y) * 0.22
+    seconds = 0.81 - detail * 0.24
     drop = 1.72 - detail * 0.79
   }
   return {
@@ -100,6 +105,7 @@ function blueprint() {
 }
 
 export function startAssembly(scene, layers) {
+  const sources = []
   const groups = [],
     extras = []
   scene.updateMatrixWorld(true)
@@ -110,7 +116,12 @@ export function startAssembly(scene, layers) {
         extras.push(mesh)
         continue
       }
+      if (mesh.name === '米白灰泥') {
+        sources.push(mesh)
+        continue
+      }
       const positions = mesh.geometry.attributes.position
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
       const parts = islands(mesh.geometry).map((part) => motion(layer, mesh, part))
       groups.push({
         positions,
@@ -122,16 +133,18 @@ export function startAssembly(scene, layers) {
       mesh.frustumCulled = false
     }
   }
+  const blocks = wallBlocks(scene, sources)
   const lines = blueprint()
   scene.add(lines)
   function frame(time, night) {
+    blocks.frame(time)
     lines.material.color.set(night ? 0x82eaff : 0xaf6d31)
-    lines.material.opacity = (1 - smooth(time, 2.6, 5.65)) * 0.9
+    lines.material.opacity = (1 - smooth(time, 1.6, 4.3)) * 0.9
     lines.geometry.setDrawRange(
       0,
       2 * Math.ceil((lines.geometry.attributes.position.count * smooth(time, 0, 1.35)) / 2),
     )
-    for (const mesh of extras) mesh.visible = time >= 11.7
+    for (const mesh of extras) mesh.visible = time >= 8.1
     for (const { parts, positions, original } of groups) {
       const a = positions.array
       let changed = false
@@ -170,9 +183,10 @@ export function startAssembly(scene, layers) {
       mesh.frustumCulled = cull
     }
     for (const mesh of extras) mesh.visible = true
+    blocks.dispose()
     scene.remove(lines)
     lines.geometry.dispose()
     lines.material.dispose()
   }
-  return { time: 0, paused: false, frame, dispose }
+  return { time: 0, paused: false, frame, dispose, blockCount: blocks.count }
 }
