@@ -2,6 +2,9 @@ import {
   BoxGeometry,
   CylinderGeometry,
   Group,
+  Shape,
+  Path,
+  ExtrudeGeometry,
   Mesh,
   MeshLambertMaterial,
   PointLight,
@@ -11,6 +14,7 @@ import {
 
 // Mounting coordinates in metres. Local +Z points away from the wall.
 const fixtures = [
+  ['餐厅', '椭圆光环吊灯', 'oval', -1.498, 2.8, 1.924, 0, [1.06, 0.36, 0.75]],
   ['过道', '过道柔光大顶灯', 'disc', -0.143, 2.8, -0.138, 0, [0.5, 0.5, 0.102], 4.6],
   ['餐厅', '酒柜底部台面灯带', 'counter', -1.648, 1.558, 4.079, 0, [2.096, 0.024, 0.015]],
   ['餐厅', '酒柜上层灯带', 'wine', -1.648, 2.662, 4.081, 0, [2.09, 0.024, 0.015]],
@@ -67,7 +71,36 @@ export function addFixtures(parent, lamps) {
       group.add(lamp)
       lamps.push(lamp)
     }
-    if (type === 'disc') {
+    if (type === 'oval') {
+      // Continuous opal lens below a narrow champagne-coloured rim.
+      function oval(rx, rz, band, depth, y, material) {
+        const outer = new Shape()
+        outer.absellipse(0, 0, rx, rz, 0, Math.PI * 2, false)
+        const inner = new Path()
+        inner.absellipse(0, 0, rx - band, rz - band, 0, Math.PI * 2, true)
+        outer.holes.push(inner)
+        const ring = new ExtrudeGeometry(outer, {
+          depth,
+          curveSegments: 64,
+          bevelEnabled: true,
+          bevelSize: 0.0015,
+          bevelThickness: 0.0015,
+          bevelSegments: 2,
+        })
+        part(ring, material, 0, y, 0).rotation.x = Math.PI / 2
+      }
+      const champagne = new MeshLambertMaterial({ color: 0xc6a16a })
+      part(new BoxGeometry(0.77, 0.03, 0.068), ivory, 0, -0.015, 0)
+      for (const side of [-1, 1]) {
+        for (const depth of [-1, 1]) {
+          const cord = drum(0.0016, 0.697, bronze, side * 0.346, -0.368, depth * 0.062)
+          cord.rotation.x = depth * -0.174
+          drum(0.005, 0.014, champagne, side * 0.346, -0.708, depth * 0.122)
+        }
+      }
+      oval(0.5285, 0.1785, 0.031, 0.021, -0.714, champagne)
+      oval(0.526, 0.176, 0.026, 0.0125, -0.736, glass)
+    } else if (type === 'disc') {
       const r = width / 2
       drum(r - 0.04, 0.045, ivory, 0, -0.0225, 0)
       drum(r, 0.039, ivory, 0, -0.059, 0)

@@ -1628,16 +1628,24 @@ export function startTour(onViewChange, night = false) {
       d = a(assets.trees)
     f.colorSpace = d.colorSpace = SRGBColorSpace
     let p = 0
-    // Omit the original bedroom lamp without shifting the packed appliance indices.
+    // Ranges in the source triangle batches for the replaced dining and bedside lamps.
+    // Preserve adjacent woodwork, metal fittings and all subsequent mesh indices.
     const removedLampVertices = new Map([
-      [28, 4320],
-      [158, 1080],
-      [159, 6480],
+      [8, [0, 630]],
+      [20, [564, 1128]],
+      [42, [0, 252]],
+      [43, [0, 11760]],
+      [28, [0, 4320]],
+      [158, [0, 1080]],
+      [159, [0, 6480]],
     ])
     for (let [u, , E, T, w] of layout.mesh) {
-      const skip = removedLampVertices.get(partIndex) ?? 0
-      p += skip * 6
-      w -= skip
+      if (removedLampVertices.has(partIndex)) {
+        const [start, count] = removedLampVertices.get(partIndex)
+        if (start) t.copyWithin(p + count * 6, p, p + start * 6)
+        p += count * 6
+        w -= count
+      }
       if (!w) {
         partIndex++
         continue
@@ -1890,7 +1898,7 @@ export function startTour(onViewChange, night = false) {
       scene.add(sun))
     for (let [u, y, E, T, w] of [
       [2, 2.46, 2.59, 5, 4.3],
-      [-1.498, 1.72, 1.924, 2.3, 3.42],
+      [-1.498, 1.99, 1.924, 2.75, 3.42],
       [4.52, 2.27, 2.56, 4.45, 3.65],
       [3.35, 2.26, -0.985, 5.4, 3.95],
       [-2.05, 2.22, -2.65, 4.8, 3.8],
