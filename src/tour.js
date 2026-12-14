@@ -85,6 +85,7 @@ export function startTour(onViewChange, night = false) {
     show = (i, t) => (element(i).hidden = !t),
     resetInput = () => {
       clearTurn()
+      pitchStep = 0
       ;((keys = {}), (stick = [0, 0]), (element('knob').style.transform = 'none'), (pointers = {}))
     }
   function to(i, t, e) {
@@ -94,6 +95,11 @@ export function startTour(onViewChange, night = false) {
   }
   const keyboardTurnSpeed = MathUtils.degToRad(90)
   const walkTurnLimit = MathUtils.degToRad(150)
+  const pitchLimit = MathUtils.degToRad(30)
+  const limitPitch = (angle) => clamp(angle, -pitchLimit, pitchLimit)
+  const tapAngle = MathUtils.degToRad(3)
+  let pitchStep = 0,
+    holdAfter = 0
   let turnX = 0,
     turnY = 0
   function clearTurn() {
@@ -111,15 +117,22 @@ export function startTour(onViewChange, night = false) {
         return
       }
       turnX += horizontal * step
-      turnY += vertical * step
+      if (performance.now() >= holdAfter && !pitchStep) turnY += vertical * step
     }
     if (mode !== 'room') return
+    // Finish a short key tap even when keyup arrives before the next frame.
+    const tap = clamp(pitchStep, -walkTurnLimit * dt, walkTurnLimit * dt)
+    turnY += tap
     const length = Math.hypot(turnX, turnY)
-    if (!length) return
+    if (!length) {
+      pitchStep = 0
+      return
+    }
     // One angular budget per frame, shared by keyboard and pointer input.
     const scale = Math.min(1, (walkTurnLimit * dt) / length)
     yaw += turnX * scale
-    pitch = clamp(pitch + turnY * scale, -1.34, 1.28)
+    pitchStep -= tap * scale
+    pitch = limitPitch(pitch + turnY * scale)
     // Discard excess motion so a flick never queues more rotation.
     clearTurn()
     dirty = true
@@ -285,7 +298,7 @@ export function startTour(onViewChange, night = false) {
           : viewpoints[i]
     ;(eye.set(n, r, s),
       (yaw = Math.atan2(a - n, s - o)),
-      (pitch = Math.atan2(c - r, Math.hypot(a - n, o - s))),
+      (pitch = limitPitch(Math.atan2(c - r, Math.hypot(a - n, o - s)))),
       to(String(i + 1).padStart(2, '0') + '    /    TOUR', e, l),
       onViewChange(i),
       (element('hint').textContent =
@@ -432,7 +445,7 @@ export function startTour(onViewChange, night = false) {
   function facePlug(i) {
     const [, , , x, y, z] = plugs[i]
     yaw = Math.atan2(x - eye.x, eye.z - z)
-    pitch = clamp(Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z)), -1.48, 1.48)
+    pitch = limitPitch(Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z)))
     compactPlugs(true)
     dirty = true
   }
@@ -872,7 +885,7 @@ export function startTour(onViewChange, night = false) {
       if (!pet) return
       if (action === 'follow' && mode !== 'room') {
         enterRoom(0)
-        pitch = -0.65
+        pitch = -pitchLimit
       }
       pet.command(action)
     }
@@ -1010,7 +1023,7 @@ export function startTour(onViewChange, night = false) {
           : [-3.19, 1.125, 1.07, -4.59, 1.125, 0.55]
     eye.set(x, y, z)
     yaw = Math.atan2(X - x, z - Z)
-    pitch = Math.atan2(Y - y, Math.hypot(X - x, Z - z))
+    pitch = limitPitch(Math.atan2(Y - y, Math.hypot(X - x, Z - z)))
     dirty = true
   }
   const acLights = [],
@@ -1051,7 +1064,7 @@ export function startTour(onViewChange, night = false) {
       enterRoom(id)
       eye.set(x, y, z)
       yaw = Math.atan2(X - x, z - Z)
-      pitch = Math.atan2(Y - y, Math.hypot(X - x, Z - z))
+      pitch = limitPitch(Math.atan2(Y - y, Math.hypot(X - x, Z - z)))
       to('AIR   /   0' + (i + 1), name + '空调', '侧送风 · 底部回风')
       dirty = true
     }
@@ -1663,6 +1676,10 @@ export function startTour(onViewChange, night = false) {
     )
       return
     if (!acPanel.open && !element('guide').open) {
+      if (mode === 'room' && !i.repeat && (i.code === 'ArrowUp' || i.code === 'ArrowDown')) {
+        pitchStep += i.code === 'ArrowUp' ? tapAngle : -tapAngle
+        holdAfter = performance.now() + 120
+      }
       i.code === 'Space'
         ? (i.preventDefault(), i.repeat || element('project').click())
         : i.code === 'KeyR'
