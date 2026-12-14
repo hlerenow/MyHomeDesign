@@ -47,7 +47,8 @@ const assets = Object.fromEntries(
 export function startTour(onViewChange, night = false) {
   function setNight(value) {
     night = value
-    lightScene({ sun, sky, lamps, scene, layers, night, top: mode === 'top', projecting })
+    lightScene({ renderer, sun, sky, lamps, scene, layers, night, top: mode === 'top', projecting })
+    renderer.shadowMap.needsUpdate = true
     dirty = true
   }
   var element = (i) => document.getElementById(i),
