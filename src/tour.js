@@ -1,3 +1,4 @@
+import { addPaperHolder } from './paperHolder'
 import { lightScene } from './lighting'
 import { viewpoints } from './views'
 import {
@@ -1505,6 +1506,7 @@ export function startTour(onViewChange, night = false) {
       ['inside', 'doors', 'walls', 'main', 'movie', 'bedmovie', 'bg', 'scape', 'floor'].forEach((u) => {
         ;((layers[u] = new Group()), scene.add(layers[u]))
       }))
+    addPaperHolder(layers.inside)
     let r = new TextureLoader()
     function a(u) {
       let y = r.load(u, () => (dirty = !0))
