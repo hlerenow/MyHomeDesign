@@ -1,4 +1,6 @@
-import items from './items.json'
+import furniture from './items.json'
+import { fixtureItems } from './fixtures'
+const items = [...furniture, ...fixtureItems]
 export function setupMeasures() {
   window.rackLabels = items.filter((x) => x.name.endsWith('层晾鞋架'))
   const modeButton = document.getElementById('measure')

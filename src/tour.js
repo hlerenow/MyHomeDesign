@@ -1,3 +1,4 @@
+import { addFixtures } from './fixtures'
 import { startAssembly, duration, cueTime } from './assembly'
 import { addPaperHolder } from './paperHolder'
 import { lightScene } from './lighting'
@@ -48,6 +49,7 @@ export function startTour(onViewChange, night = false) {
   function setNight(value) {
     night = value
     lightScene({ renderer, sun, sky, lamps, scene, layers, night, top: mode === 'top', projecting })
+    fixtureGlass.emissiveIntensity = projecting ? 0.035 : night ? 1.6 : 1.1
     renderer.shadowMap.needsUpdate = true
     dirty = true
   }
@@ -70,6 +72,7 @@ export function startTour(onViewChange, night = false) {
     sun,
     sky,
     lamps = [],
+    fixtureGlass,
     dirty = !0,
     pointers = {},
     keys = {},
@@ -1338,9 +1341,9 @@ export function startTour(onViewChange, night = false) {
         // At dusk, illuminate the rooms in sequence as the last pieces settle.
         if (night) {
           lamps.forEach((lamp, index) => {
-            const start = 6.95 + index * 0.19
+            const start = lamp.userData.local ? 8.1 : 6.95 + index * 0.19
             lamp.intensity =
-              lamp.userData.base * 1.25 * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.65))
+              lamp.userData.level * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.65))
           })
         }
         element('seekBuild').value = assembly.time
@@ -1873,14 +1876,15 @@ export function startTour(onViewChange, night = false) {
       [2, 2.46, 2.59, 5, 4.3],
       [-1.498, 1.72, 1.924, 2.3, 3.42],
       [4.51, 1.616, 2.551, 3, 3.85],
-      [3.15, 2, -0.427, 3.6, 3.6],
-      [-2.26, 2, -2.414, 3.6, 3.8],
-      [0.64, 2.32, -2.77, 3.4, 3.4],
+      [3.35, 2.26, -0.985, 5.4, 3.95],
+      [-2.05, 2.22, -2.65, 4.8, 3.8],
+      [0.75, 2.26, -3.45, 4.6, 3.6],
       [-3.851, 2.17, 1.14, 3.8, 3.45],
     ]) {
       let A = new PointLight(16769718, T, w, 1.76)
       ;(A.position.set(u, y, E), (A.userData.base = T), lamps.push(A), scene.add(A))
     }
+    fixtureGlass = addFixtures(layers.inside, lamps)
     function x(u, y, E, T, w, A, g) {
       let M = document.createElement('canvas')
       M.width = M.height = 128
