@@ -35,3 +35,9 @@ npm run preview
 ```
 
 部署时将 dist 目录完整放到静态网站。使用 git log --oneline 查看本地变更记录。
+
+## 自动部署
+
+[打开在线漫游](https://hlerenow.github.io/MyHomeDesign/)
+
+推送到 `master` 后，GitHub Actions 自动安装依赖、执行 ESLint 并构建项目。检查通过后，GitHub Pages 发布 `dist` 目录。可在 [部署记录](https://github.com/hlerenow/MyHomeDesign/actions/workflows/pages.yml) 查看进度或手动重新部署。
