@@ -1,8 +1,9 @@
+import { flightPath, sampleFlight } from './flight'
 import { wallBlocks } from './wallBlocks'
 import { BufferGeometry, LineBasicMaterial, LineSegments, Vector3, MathUtils } from 'three'
 import layout from './layout.json'
 
-export const duration = 5
+export const duration = 4
 // Keep all geometry and lighting cues on their original nine-unit timeline.
 export const cueTime = (seconds) => (seconds / duration) * 9
 const smooth = MathUtils.smoothstep
@@ -53,34 +54,32 @@ function motion(layer, mesh, part) {
   let at, seconds, drop
   if (base) {
     at = wave * 0.8 + (y > 0 ? 0.16 : 0)
-    seconds = 0.55
+    seconds = 0.9
     drop = -0.65
   } else if (mesh.name.includes('顶米白灰泥')) {
     at = 4.35
-    seconds = 0.68
+    seconds = 1.05
     drop = 1.25
   } else if (wall) {
     at = 2.65 + wave * 1.55
-    seconds = 0.62
+    seconds = 1.05
     drop = 1.4
   } else if (door) {
     at = 3.65 + wave * 0.9
-    seconds = 0.65
+    seconds = 1.1
     drop = 1.45
   } else {
     // Bring larger pieces in first, followed by fittings and accessories.
     const detail = 1 - smooth(size, 0.1, 1.25)
     at = 4.2 + wave * 2.22 + detail * 1.08 + Math.max(0, y) * 0.22
-    seconds = 0.81 - detail * 0.24
+    seconds = 1.24 - detail * 0.28
     drop = 1.72 - detail * 0.79
   }
   return {
     ...part,
     at,
     seconds,
-    drop,
-    dx: x * (base ? 0.04 : wall ? 0.12 : 0.06),
-    dz: z * (base ? 0.04 : wall ? 0.12 : 0.06),
+    path: flightPath(x, z, base ? 2.6 : wall || door ? 4.1 : 3.5, drop),
   }
 }
 
@@ -140,6 +139,7 @@ export function startAssembly(scene, layers) {
   scene.add(lines)
   function frame(time, night) {
     blocks.frame(time)
+    const offset = {}
     lines.material.color.set(night ? 0x82eaff : 0xaf6d31)
     lines.material.opacity = (1 - smooth(time, 1.6, 4.3)) * 0.9
     lines.geometry.setDrawRange(
@@ -151,7 +151,7 @@ export function startAssembly(scene, layers) {
       const a = positions.array
       let changed = false
       for (const part of parts) {
-        const { start, end, at, seconds, center, drop, dx, dz } = part
+        const { start, end, at, seconds, center, path } = part
         const t = smooth(time, at, at + seconds)
         if (t === part.previous) continue
         changed = true
@@ -164,11 +164,10 @@ export function startAssembly(scene, layers) {
           a.set(original.subarray(start, end), start)
           continue
         }
-        const scale = 1 - (1 - t) ** 3
-        const lift = (1 - t) ** 2
-        const offsetX = center.x * (1 - scale) + dx * lift
-        const offsetY = center.y * (1 - scale) + drop * lift
-        const offsetZ = center.z * (1 - scale) + dz * lift
+        const { scale, x, y, z } = sampleFlight(offset, path, t)
+        const offsetX = center.x * (1 - scale) + x
+        const offsetY = center.y * (1 - scale) + y
+        const offsetZ = center.z * (1 - scale) + z
         for (let i = start; i < end; i += 3) {
           a[i] = original[i] * scale + offsetX
           a[i + 1] = original[i + 1] * scale + offsetY

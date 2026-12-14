@@ -1,3 +1,4 @@
+import { flightPath, sampleFlight } from './flight'
 import { Box3, BoxGeometry, InstancedMesh, Matrix4, MathUtils, Vector3 } from 'three'
 
 // Each original plaster prism contributes twelve triangles. Adjacent prisms
@@ -20,7 +21,12 @@ export function wallBlocks(scene, sources) {
         for (let col = 0; col < nx; col++)
           for (let depth = 0; depth < nz; depth++) {
             const center = new Vector3(col + 0.5, row + 0.5, depth + 0.5).multiply(size).add(bounds.min)
-            blocks.push({ size, center, order: center.x * 1.2 + center.z * 0.9 + center.y * 2.9 })
+            blocks.push({
+              size,
+              center,
+              path: flightPath(center.x, center.z, 4.6, 1.9, blocks.length * 2.4),
+              order: center.x * 1.2 + center.z * 0.9 + center.y * 2.9,
+            })
           }
     }
   }
@@ -35,15 +41,15 @@ export function wallBlocks(scene, sources) {
     for (const mesh of sources) mesh.visible = !pieces.visible
     if (!pieces.visible) return
     pieces.count = 0
+    const offset = {}
     for (let i = 0; i < blocks.length; i++) {
-      const { size, center } = blocks[i]
-      const start = 0.8 + (3.25 * i) / blocks.length
+      const { size, center, path } = blocks[i]
+      const start = 0.55 + (2.87 * i) / blocks.length
       if (time <= start) break
-      const p = MathUtils.smoothstep(time, start, start + 0.52)
-      const lift = (1 - p) ** 2
-      const scale = 1 - (1 - p) ** 4
+      const p = MathUtils.smoothstep(time, start, start + 1.16)
+      const { scale, x, y, z } = sampleFlight(offset, path, p)
       matrix.makeScale(size.x * scale, size.y * scale, size.z * scale)
-      matrix.setPosition(center.x, center.y + lift * 1.65, center.z)
+      matrix.setPosition(center.x + x, center.y + y, center.z + z)
       pieces.setMatrixAt(pieces.count++, matrix)
     }
     pieces.instanceMatrix.needsUpdate = true
