@@ -1,3 +1,4 @@
+import { startAssembly, duration } from './assembly'
 import { addPaperHolder } from './paperHolder'
 import { lightScene } from './lighting'
 import { viewpoints } from './views'
@@ -122,7 +123,45 @@ export function startTour(onViewChange, night = false) {
     introElapsed = 0
     intro = 1
   }
+  let assembly = null
+  function endAssembly() {
+    if (!assembly) return
+    assembly.dispose()
+    assembly = null
+    setNight(night)
+    document.body.classList.remove('assembling')
+    element('assemble').setAttribute('aria-pressed', 'false')
+    renderer.shadowMap.needsUpdate = true
+    dirty = true
+  }
+  function assemble() {
+    if (assembly) {
+      overview()
+      return
+    }
+    if (powerMode) togglePower(false)
+    if (window.measureState().enabled) element('measureClose').click()
+    overview()
+    assembly = startAssembly(scene, layers)
+    document.body.classList.add('assembling')
+    element('assemble').setAttribute('aria-pressed', 'true')
+    element('pauseBuild').textContent = '暂停'
+    to('02    /    ASSEMBLY', '全屋拼装', '地面铺设')
+  }
+  function pauseBuild(paused) {
+    if (!assembly) return
+    assembly.paused = paused
+    element('pauseBuild').textContent = paused ? '继续' : '暂停'
+  }
+  element('pauseBuild').onclick = () => pauseBuild(!assembly?.paused)
+  element('seekBuild').oninput = (e) => {
+    if (!assembly) return
+    pauseBuild(true)
+    assembly.time = Number(e.target.value)
+    dirty = true
+  }
   function setMode(i) {
+    endAssembly()
     stopIntro()
     if (nicheCut) setNicheCut(false)
     detailMode = false
@@ -1200,9 +1239,11 @@ export function startTour(onViewChange, night = false) {
     if (!(!ready || mode === 'photo')) {
       if (mode === 'top') {
         // Approach the model along an arc, leaving user camera settings intact.
-        const distance = (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38)) / zoom
-        const angle = azimuth - intro * 0.58
-        const tilt = elevation - intro * 0.48
+        const arc = assembly ? 1 - MathUtils.smoothstep(assembly.time, 0, duration) : 0
+        const distance =
+          (24.5 * Math.max(1, 1.24 / camera.aspect) * (1 + intro * 0.38 + arc * 0.12)) / zoom
+        const angle = azimuth - intro * 0.58 - arc * 0.65
+        const tilt = elevation - intro * 0.48 - arc * 0.46
         const center = 1.18
         camera.position.set(
           distance * Math.sin(angle) * Math.cos(tilt),
@@ -1273,6 +1314,37 @@ export function startTour(onViewChange, night = false) {
   function tick(i) {
     requestAnimationFrame(tick)
     const turnDt = clamp((i - lastFrame) / 1000, 0, 1 / 30)
+    if (assembly) {
+      if (!assembly.paused && !document.hidden) {
+        assembly.time += clamp((i - lastFrame) / 1000, 0, 0.12)
+        dirty = true
+      }
+      if (assembly.time >= duration && !assembly.paused) overview()
+      else if (dirty) {
+        const time = assembly.time
+        assembly.frame(time, night)
+        // At dusk, illuminate the rooms in sequence as the last pieces settle.
+        if (night) {
+          lamps.forEach((lamp, index) => {
+            const start = 10.15 + index * 0.27
+            lamp.intensity =
+              lamp.userData.base * 1.25 * (0.22 + 0.78 * MathUtils.smoothstep(time, start, start + 0.85))
+          })
+        }
+        element('seekBuild').value = time
+        element('sub').textContent =
+          time < 2
+            ? '地面铺设'
+            : time < 5.5
+              ? '墙体与门窗'
+              : time < 9
+                ? '家具落位'
+                : time < 11.7
+                  ? '灯具与陈设'
+                  : '全屋鸟瞰'
+        renderer.shadowMap.needsUpdate = true
+      }
+    }
     applyTurn(turnDt)
     if (intro) {
       introElapsed += turnDt
@@ -1394,6 +1466,7 @@ export function startTour(onViewChange, night = false) {
   }
   function bindControls(i) {
     ;((i.onpointerdown = (e) => {
+      if (assembly) overview()
       ;(i.setPointerCapture(e.pointerId), (pointers[e.pointerId] = [e.clientX, e.clientY]), (pinch = 0))
     }),
       (i.onpointermove = (e) => {
@@ -1423,6 +1496,7 @@ export function startTour(onViewChange, night = false) {
             clearTurn()
           }),
       (i.onwheel = (e) => {
+        if (assembly) overview()
         ;(e.preventDefault(),
           mode === 'top'
             ? (zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), 0.69, 2.053))
@@ -1467,6 +1541,14 @@ export function startTour(onViewChange, night = false) {
   window.onblur = resetInput
   window.onresize = resize
   window.onkeydown = (i) => {
+    if (assembly) {
+      if (i.code === 'Escape') overview()
+      if (i.code === 'Space' && !i.target.matches('button')) {
+        i.preventDefault()
+        if (!i.repeat) pauseBuild(!assembly.paused)
+      }
+      return
+    }
     if (i.target.matches('input,select,textarea') || (i.code === 'Space' && i.target.matches('button')))
       return
     if (!acPanel.open && !element('guide').open) {
@@ -1658,6 +1740,8 @@ export function startTour(onViewChange, night = false) {
         D.emissive.setRGB(0.16, 0.23, 0.24)
       }
       let H = new Mesh(I, D)
+      H.name = E
+      H.userData.assembledPart = true
       ;((H.castShadow = u === 'main' || u === 'walls'), (H.receiveShadow = !0), layers[u].add(H))
       if (partIndex >= 101 && partIndex <= 109) fridgeParts.push(H)
       partIndex++
@@ -1870,6 +1954,7 @@ export function startTour(onViewChange, night = false) {
     }
     window.tourState = () => ({
       intro,
+      assembly: assembly?.time,
       night,
       mode: mode,
       cur: currentView,
@@ -1890,6 +1975,7 @@ export function startTour(onViewChange, night = false) {
   return loadScene().then(() => ({
     overview,
     replay,
+    assemble,
     setNight,
     enterRoom,
     walk: () => enterRoom(currentView),

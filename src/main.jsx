@@ -1,3 +1,4 @@
+import { duration } from './assembly'
 import { readNight } from './lighting'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef } from 'react'
@@ -83,6 +84,9 @@ function App() {
               <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
             </svg>
           </button>
+          <button id="assemble" aria-pressed="false" disabled={!tour} onClick={() => tour.assemble()}>
+            拼装
+          </button>
           <button
             id="lightSwitch"
             disabled={!tour}
@@ -139,6 +143,19 @@ function App() {
           </button>
         ))}
       </Stage>
+      <section id="assemblyControls" aria-label="全屋拼装播放控制">
+        <button id="pauseBuild">暂停</button>
+        <input
+          type="range"
+          id="seekBuild"
+          aria-label="拼装进度"
+          min="0"
+          max={duration}
+          step="0.01"
+          defaultValue="0"
+        />
+        <button onClick={() => tour.overview()}>完成</button>
+      </section>
       {error && (
         <div role="alert">
           模型加载失败，请检查网络和 WebGL 2 支持。
