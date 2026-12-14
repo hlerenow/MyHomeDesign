@@ -86,6 +86,7 @@ export function startTour(onViewChange, night = false) {
       (element('title').textContent = t),
       (element('sub').textContent = e))
   }
+  const keyboardTurnSpeed = MathUtils.degToRad(90)
   const walkTurnLimit = MathUtils.degToRad(150)
   let turnX = 0,
     turnY = 0
@@ -93,10 +94,23 @@ export function startTour(onViewChange, night = false) {
     turnX = turnY = 0
   }
   function applyTurn(dt) {
+    const horizontal = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0)
+    const vertical = (keys.ArrowUp || 0) - (keys.ArrowDown || 0)
+    if (horizontal || vertical) {
+      const step = (keyboardTurnSpeed * dt) / Math.hypot(horizontal, vertical)
+      if (mode === 'top') {
+        azimuth += horizontal * step
+        elevation = clamp(elevation + vertical * step, 0.21, 1.558)
+        dirty = true
+        return
+      }
+      turnX += horizontal * step
+      turnY += vertical * step
+    }
     if (mode !== 'room') return
     const length = Math.hypot(turnX, turnY)
     if (!length) return
-    // One angular budget per frame, shared by both axes and all pointer events.
+    // One angular budget per frame, shared by keyboard and pointer input.
     const scale = Math.min(1, (walkTurnLimit * dt) / length)
     yaw += turnX * scale
     pitch = clamp(pitch + turnY * scale, -1.34, 1.28)
@@ -270,7 +284,7 @@ export function startTour(onViewChange, night = false) {
       (element('hint').textContent =
         t && (i === 3 || i === 7)
           ? '拖动环视　\xB7　移动退出床上观影　\xB7　空格收起幕布'
-          : 'W A S D 或方向键移动 · 拖动环视'),
+          : 'WASD 移动 · 方向键或拖动环视'),
       syncScene())
   }
   function resize() {
@@ -1364,9 +1378,8 @@ export function startTour(onViewChange, night = false) {
       !(!ready || mode === 'photo'))
     ) {
       if (mode === 'room') {
-        let e =
-            (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick[0],
-          n = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick[1]
+        const e = (keys.KeyD || 0) - (keys.KeyA || 0) + stick[0]
+        const n = (keys.KeyW || 0) - (keys.KeyS || 0) - stick[1]
         if (e || n) {
           if (nicheCut) {
             enterRoom(16)
