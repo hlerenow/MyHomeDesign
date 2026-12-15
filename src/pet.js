@@ -187,7 +187,14 @@ export function createPet(scene, layers, canStand) {
     if (parked) fetchGame.ball.visible = true
     if (
       now - last <
-      (action || joy || path.length || mode === 'follow' || (sleep > 0 && sleep < 1) ? 33 : 100)
+      (action ||
+      joy ||
+      path.length ||
+      mode === 'follow' ||
+      (sleep > 0 && sleep < 1) ||
+      (focused && sleep < 1)
+        ? 33
+        : 100)
     )
       return false
     const dt = Math.min(0.25, (now - last) / 1000)
