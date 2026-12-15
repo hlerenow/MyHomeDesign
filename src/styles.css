@@ -997,7 +997,9 @@ button:disabled {
   z-index: 2;
   border-radius: 20px;
   padding: 16px;
-  width: 202px;
+  width: 210px;
+  max-height: calc(100% - 134px);
+  overflow-y: auto;
   color: #473c30;
   background: #fffaf3f7;
   box-shadow: 0 6px 30px #301e121c;
@@ -1050,10 +1052,10 @@ button:disabled {
     margin-top: 6px;
   }
   .top #petPanel div {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
   .top #petPanel button:last-child {
-    grid-column: auto;
+    grid-column: span 2;
   }
   .top #petPanel {
     width: 94%;

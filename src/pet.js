@@ -1,3 +1,4 @@
+import { createFetch, floorHeight, tricks } from './petPlay'
 import { Raycaster, Vector3 } from 'three'
 import { home, makeBed, makeBichon } from './bichon'
 
@@ -54,7 +55,7 @@ function navigation(canStand) {
       if (!clear(a.x + ((b.x - a.x) * i) / steps, a.z + ((b.z - a.z) * i) / steps)) return false
     return true
   }
-  return (pos, x, z) => {
+  function route(pos, x, z) {
     const first = nearest(pos.x, pos.z),
       end = nearest(x, z)
     const queue = [first],
@@ -80,15 +81,17 @@ function navigation(canStand) {
     }
     return route
   }
+  return { route, clear }
 }
 
 export function createPet(scene, layers, canStand) {
-  const { root, pose, heart } = makeBichon(),
+  const { root, pose, heart, mouth, frontPaw } = makeBichon(),
     bed = makeBed()
   layers.main.add(bed)
   scene.add(root)
   const pos = root.position,
-    route = navigation(canStand)
+    { route, clear } = navigation(canStand)
+  const fetchGame = createFetch(scene, root, mouth, clear, home)
   pos.set(home[0], 0.116, home[1])
   root.rotation.y = -1.12
   const stops = [
@@ -111,7 +114,43 @@ export function createPet(scene, layers, canStand) {
     joy = 0,
     first = true,
     goal = null
+  let action = '',
+    elapsed = 0,
+    notice = 0
   function command(next) {
+    notice = 0
+    if (next === 'highFive' && action === 'paw') {
+      joy = 1.2
+      elapsed = 1.2
+      return
+    }
+    if (next === 'pat' && action === 'belly' && elapsed > 1 && elapsed < 4) {
+      joy = 1.8
+      elapsed = 1.5
+      return
+    }
+    if (action === 'fetch' || next === 'fetch') {
+      parked = false
+      fetchGame.ball.visible = false
+    }
+    action = ''
+    elapsed = 0
+    joy = 0
+    if (next in tricks) {
+      action = next
+      return
+    }
+    if (next === 'fetch') {
+      if (!fetchGame.start()) {
+        notice = 2
+        return
+      }
+      action = next
+      path = []
+      goal = null
+      if (mode === 'home') mode = 'free'
+      return
+    }
     if (next === 'pat') {
       joy = 2.3
       return
@@ -123,32 +162,62 @@ export function createPet(scene, layers, canStand) {
     joy = 0
     if (mode === 'home') path = route(pos, ...home)
   }
-  const status = () =>
-    joy
-      ? '开心摇尾巴'
-      : mode === 'home'
-        ? path.length
-          ? '正在回窝'
-          : '窝里打盹'
-        : mode === 'follow'
-          ? path.length
-            ? '正在跟随'
-            : '等你一起走'
-          : path.length
-            ? '四处散步'
-            : '东张西望'
+  function status() {
+    if (notice) return '这里太窄啦'
+    if (action === 'fetch') return fetchGame.stage
+    if (action === 'paw') return joy ? '击掌成功' : '点点小爪子'
+    if (action === 'belly' && joy) return '喜欢揉肚子'
+    if (action) return tricks[action][0]
+    if (joy) return '开心摇尾巴'
+    if (mode === 'home') return path.length ? '正在回窝' : '窝里打盹'
+    if (mode === 'follow') return path.length ? '正在跟随' : '等你一起走'
+    return path.length ? '四处散步' : '东张西望'
+  }
+  const focusPoint = new Vector3()
+  let framing = 0,
+    parked = false
   const marker = new Vector3()
   function update(now, paused, player, yaw, camera, focused) {
     root.visible = !paused
     if (paused) {
+      fetchGame.ball.visible = false
       last = now
       return false
     }
-    if (now - last < (joy || path.length || mode === 'follow' || (sleep > 0 && sleep < 1) ? 33 : 100))
+    if (parked) fetchGame.ball.visible = true
+    if (
+      now - last <
+      (action || joy || path.length || mode === 'follow' || (sleep > 0 && sleep < 1) ? 33 : 100)
+    )
       return false
     const dt = Math.min(0.25, (now - last) / 1000)
     last = now
+    framing += Math.max(-dt * 2, Math.min(dt * 2, Number(action === 'fetch') - framing))
     joy = Math.max(0, joy - dt)
+    notice = Math.max(0, notice - dt)
+    if (action) {
+      sleep = Math.max(0, sleep - dt * 3)
+      let stride = 0,
+        dip = 0,
+        carrying = false
+      if (!sleep) {
+        elapsed += dt
+        if (action === 'fetch') {
+          ;({ stride, dip, carrying } = fetchGame.step(dt))
+          phase += stride * 17
+          if (!fetchGame.stage) {
+            parked = true
+            fetchGame.ball.visible = true
+            action = ''
+          }
+        } else if (elapsed >= tricks[action][1]) action = ''
+      }
+      if (!action) wait = 1.5
+      pos.y = floorHeight(pos.x, pos.z, home)
+      pose(now / 1000, phase, stride > 0, sleep, joy > 0, action, elapsed, dip, carrying)
+      if (carrying) fetchGame.carry()
+      return true
+    }
     wait -= dt
     if (!joy && wait <= 0) {
       if (mode === 'free' && !path.length) {
@@ -200,11 +269,7 @@ export function createPet(scene, layers, canStand) {
         }
       }
     }
-    const rug =
-      (pos.x > 0.6 && pos.x < 3.4 && pos.z > 1.49 && pos.z < 3.69) ||
-      (pos.x > 3.58 && pos.z > 1.6 && pos.z < 3.84)
-    const edge = Math.hypot((pos.x - home[0]) / 0.35, (pos.z - home[1]) / 0.24)
-    pos.y = Math.max(rug ? 0.037 : 0.012, 0.116 * Math.min(1, (1.36 - edge) * 2))
+    pos.y = floorHeight(pos.x, pos.z, home)
     pose(now / 1000, phase, moving, sleep, joy > 0)
     marker.copy(pos)
     marker.y += 0.23
@@ -214,11 +279,12 @@ export function createPet(scene, layers, canStand) {
   function hit(o, dir) {
     if (!root.visible) return
     const ray = new Raycaster(o, dir)
+    const ballHit = fetchGame.ball.visible && ray.intersectObject(fetchGame.ball)[0]
     const dogHit = ray
       .intersectObject(root)
       .find(({ object }) => object.material.depthWrite && object.parent !== heart)
     const bedHit = ray.intersectObject(bed).find(({ object }) => object.material.depthWrite)
-    const hit = dogHit || bedHit
+    const hit = ballHit && (!dogHit || ballHit.distance < dogHit.distance) ? ballHit : dogHit || bedHit
     if (!hit) return
     // Ignore taps through walls or furniture in first-person view.
     if (o.y < 2.8) {
@@ -234,15 +300,36 @@ export function createPet(scene, layers, canStand) {
           return
       }
     }
+    if (hit === ballHit) return 'fetch'
+    if (action === 'paw' && dogHit?.object.parent === frontPaw) return 'highFive'
     return dogHit ? 'pat' : 'home'
   }
   return {
     root,
     heart,
+    get focusPoint() {
+      focusPoint.copy(pos)
+      if (action === 'fetch' && fetchGame.ball.visible) {
+        focusPoint.lerp(fetchGame.ball.position, 0.5)
+        focusPoint.y = pos.y
+      }
+      return focusPoint
+    },
+    get framing() {
+      return framing
+    },
     command,
     hit,
     update,
     status,
-    state: () => ({ mode, status: status(), position: pos.toArray(), sleep }),
+    state: () => ({
+      mode,
+      action,
+      elapsed,
+      ball: fetchGame.ball.visible ? fetchGame.ball.position.toArray() : null,
+      status: status(),
+      position: pos.toArray(),
+      sleep,
+    }),
   }
 }

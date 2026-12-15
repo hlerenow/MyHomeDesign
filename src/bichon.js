@@ -242,11 +242,16 @@ export function makeBichon() {
     )
   }
   const legs = []
+  let frontPaw
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
       const leg = add(body, new Group(), side * 0.061, 0.172, end * 0.113)
       fluff(leg, fur, 0, -0.063, 0, 0.043, 0.093, 0.046, 45, 0.018)
       fluff(leg, fur, 0, -0.142, 0.01, 0.045, 0.032, 0.056, 22, 0.009)
+      oval(leg, pink, 0, -0.174, 0.002, 0.019, 0.005, 0.017)
+      for (const toe of [-1, 0, 1])
+        oval(leg, pink, toe * 0.017, -0.17, 0.032 - Math.abs(toe) * 0.006, 0.007, 0.006, 0.009)
+      if (side === 1 && end === 1) frontPaw = leg
       legs.push({ leg, side, end })
     }
     fluff(head, ears, side * 0.118, -0.016, 0.001, 0.052, 0.097, 0.07, 66, 0.032)
@@ -271,21 +276,78 @@ export function makeBichon() {
   for (const side of [-1, 1])
     oval(heart, red, side * 0.016, 0, 0, 0.025, 0.041, 0.016).rotation.z = -side * 0.64
   heart.visible = false
-  function pose(time, phase, walking, sleep, joy) {
+  const mouth = add(head, new Group(), 0, -0.067, 0.164)
+  const smooth = (v) => {
+    v = Math.max(0, Math.min(1, v))
+    return v * v * (3 - 2 * v)
+  }
+  function pose(time, phase, walking, sleep, joy, action = '', elapsed = 0, dip = 0, carrying = false) {
+    const envelope = (duration, ramp = 0.45) =>
+      smooth(elapsed / ramp) * smooth((duration - elapsed) / ramp)
+    const paw = action === 'paw' ? envelope(3) : 0
+    const bow = action === 'bow' ? envelope(2.5) : 0
+    const jump =
+      action === 'jump' ? Math.max(0, Math.sin((Math.PI * (elapsed - 0.18)) / 0.72)) ** 0.8 : 0
+    const roll = action === 'roll' || action === 'belly'
+    const tuck = roll ? envelope(action === 'belly' ? 5 : 2.7) : 0
+    const angle =
+      action === 'roll'
+        ? 2 * Math.PI * smooth((elapsed - 0.35) / 2)
+        : action === 'belly'
+          ? Math.PI * envelope(5, 1) + 0.11 * tuck * Math.sin(time * 6)
+          : 0
+    const wave = Math.sin(time * 9)
     const bounce = walking ? 0.009 * Math.abs(Math.sin(phase)) : 0
-    body.position.y = bounce - sleep * 0.103 + Math.sin(time * 3) * 0.002
+    // Rotate around the chest while the paws tuck in. Keep the shadow on the floor.
+    body.rotation.z = angle
+    body.position.x = 0.21 * Math.sin(angle)
+    body.position.y =
+      bounce -
+      sleep * 0.103 +
+      Math.sin(time * 3) * 0.002 +
+      0.21 * (1 - Math.cos(angle)) -
+      0.021 * tuck +
+      0.17 * jump -
+      0.03 * bow
     for (const { leg, side, end } of legs) {
+      const front = end === 1
+      const shake = front && side === 1 ? paw : 0
       leg.rotation.x = walking ? 0.58 * Math.sin(phase) * side * end : -sleep * 1.32 * end
-      leg.position.y = 0.172 + sleep * 0.019
+      leg.rotation.x -=
+        shake * (1.58 + 0.22 * wave) +
+        tuck * end * (0.55 + 0.3 * wave * side) +
+        (front ? bow * 1.13 : 0) +
+        jump * end * 0.55
+      leg.rotation.z = side * (tuck * 0.42 + shake * 0.18)
+      leg.position.y =
+        0.172 + sleep * 0.019 + tuck * 0.046 + shake * 0.047 + (front ? -bow * 0.05 : bow * 0.03)
     }
-    tongue.visible = sleep < 0.5
-    tail.rotation.y = (1 - sleep) * Math.sin(time * (joy ? 17 : 8)) * (joy ? 0.94 : 0.42)
-    head.position.y = 0.316 - 0.079 * sleep + 0.009 * Math.sin(time * 3) + (joy ? 0.026 : 0)
-    head.rotation.x = 0.05 + sleep * 0.28 + (joy ? -0.42 : 0.045 * Math.sin(time * 2))
-    head.rotation.z = joy ? 0.21 * Math.sin(time * 7) : 0.05 * Math.sin(time * 1.6)
+    tongue.visible = sleep < 0.5 && !carrying && dip < 0.1
+    const excited = joy || paw || bow || carrying || jump
+    tail.rotation.y = (1 - sleep) * Math.sin(time * (excited ? 17 : 8)) * (excited ? 0.94 : 0.42)
+    tail.rotation.x = -tuck * 0.94
+    head.position.y =
+      0.316 -
+      0.079 * sleep +
+      0.009 * Math.sin(time * 3) +
+      (joy ? 0.026 : 0) -
+      tuck * 0.135 -
+      dip * 0.095 -
+      bow * 0.093
+    head.rotation.x =
+      0.05 +
+      sleep * 0.28 +
+      (joy ? (tuck ? 0.1 : -0.42) : 0.045 * Math.sin(time * 2)) -
+      0.31 * paw -
+      0.28 * bow -
+      0.23 * jump +
+      dip * 0.86 +
+      tuck * 0.54
+    head.rotation.z = joy ? 0.21 * Math.sin(time * 7) : 0.05 * Math.sin(time * 1.6) + 0.16 * paw
+    head.rotation.y = joy ? 0.17 * Math.sin(time * 5) : 0.09 * bow * wave
     for (const eye of eyes) eye.scale.y = sleep > 0.6 || time % 4.2 < 0.13 || joy ? 0.08 : 1
     heart.visible = joy
     heart.position.y = 0.58 + 0.025 * Math.sin(time * 6)
   }
-  return { root, pose, heart }
+  return { root, pose, heart, mouth, frontPaw }
 }

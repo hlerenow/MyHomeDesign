@@ -59,6 +59,12 @@ export function Stage({ children, playback }) {
           <div>
             <button id="petFocus">看小狗</button>
             <button id="petPat">摸摸头</button>
+            <button id="petFetch">扔球</button>
+            <button id="petPaw">握手</button>
+            <button id="petRoll">打滚</button>
+            <button id="petBelly">翻肚皮</button>
+            <button id="petJump">跳一跳</button>
+            <button id="petBow">伸懒腰</button>
             <button id="petFollow">跟我来</button>
             <button id="petHome">回窝</button>
             <button id="petFree">自由活动</button>

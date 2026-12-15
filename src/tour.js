@@ -859,6 +859,7 @@ export function startTour(onViewChange, night = false) {
   const panel = element('petPanel')
   function showPet(open) {
     panel.hidden = !open
+    dirty = true
     element('petToggle').setAttribute('aria-expanded', String(open))
     element('petToggle').classList.toggle('active', open)
   }
@@ -878,6 +879,12 @@ export function startTour(onViewChange, night = false) {
   }
   for (const [id, action] of Object.entries({
     petPat: 'pat',
+    petPaw: 'paw',
+    petRoll: 'roll',
+    petBelly: 'belly',
+    petFetch: 'fetch',
+    petBow: 'bow',
+    petJump: 'jump',
     petFollow: 'follow',
     petHome: 'home',
     petFree: 'free',
@@ -888,6 +895,8 @@ export function startTour(onViewChange, night = false) {
         enterRoom(0)
         pitch = -pitchLimit
       }
+      if (mode === 'top' && detailMode !== 3 && !['home', 'free', 'follow'].includes(action))
+        element('petFocus').click()
       pet.command(action)
     }
   }
@@ -1350,11 +1359,13 @@ export function startTour(onViewChange, night = false) {
         )
         camera.lookAt(0, center, 0.44)
         if (detailMode === 3) {
-          const p = pet.root.position
-          const d = (1.67 * Math.max(1, 0.84 / camera.aspect)) / zoom
+          const p = pet.focusPoint
+          const span = p.distanceTo(pet.root.position)
+          const d =
+            ((1.67 + 0.65 * pet.framing + 1.38 * span) * Math.max(1, 0.84 / camera.aspect)) / zoom
           const dx = Math.sin(azimuth),
             dz = Math.cos(azimuth)
-          let tilt = elevation
+          let tilt = Math.min(1.55, elevation + 0.34 * pet.framing)
           for (let r = 0.24; r < d * Math.cos(tilt); r += 0.08) {
             if (!canStand(p.x + r * dx, p.z + r * dz)) {
               tilt = Math.atan2(2.6, r)
@@ -1372,6 +1383,10 @@ export function startTour(onViewChange, night = false) {
             p.z + d * dz * Math.cos(tilt),
           )
           camera.lookAt(p.x, p.y + 0.23, p.z)
+          if (!panel.hidden) {
+            if (camera.aspect < 1) camera.translateY(-0.077 * d)
+            else camera.translateX(0.055 * d)
+          }
         } else if (detailMode === 2) {
           let d = (3.55 * Math.max(1, 1.02 / camera.aspect)) / zoom
           camera.position.set(
